@@ -1,12 +1,15 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { ZiuaMea } from '@/components/lucrari/ZiuaMea'
 import { Stare } from '@/components/Stare'
-import { adaugaZile, azi, formatZi, zileIntre } from '@/lib/data'
+import { adaugaZile, azi, formatZi, ziLunga, zileIntre, ziScurta } from '@/lib/data'
 import { poate } from '@/lib/drepturi'
 import { formatBani, formatCant, numara } from '@/lib/numere'
 import { cereUtilizator } from '@/lib/sesiune'
 import { deSosit } from '@/servicii/achizitii'
 import { panouAzi } from '@/servicii/panou'
+import { deRezolvat, sarcinileMele } from '@/servicii/sarcini'
+import { saptamana } from '@/servicii/program'
 import { rezervariCareExpira } from '@/servicii/stoc'
 
 export const metadata: Metadata = { title: 'Azi' }
@@ -17,19 +20,30 @@ export default async function Azi() {
   const u = await cereUtilizator()
   const zi = azi()
   const vanzari = poate(u.rol, 'vanzari')
-  const [{ oferte, deSunat, agenti }, sosiri, expira] = await Promise.all([panouAzi(u), poate(u.rol, 'stoc') ? deSosit(u) : [], rezervariCareExpira(u, adaugaZile(zi, 2))])
-  const titlu = new Intl.DateTimeFormat('ro-RO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${zi}T12:00:00Z`))
+  const atelier = u.rol === 'atelier' || u.rol === 'montator'
+  const [{ oferte, deSunat, agenti }, sosiri, expira, ale, rezolva, program] = await Promise.all([
+    panouAzi(u), poate(u.rol, 'stoc') ? deSosit(u) : [], atelier ? [] : rezervariCareExpira(u, adaugaZile(zi, 2)), sarcinileMele(u), vanzari ? deRezolvat(u) : [], vanzari ? saptamana(u, zi) : null,
+  ])
+  const neprogramate = program?.faraProgram ?? []
   const asteapta = oferte.filter((o) => o.stare === 'trimisa').sort((a, b) => b.zile - a.zile)
   const deAprobat = oferte.filter((o) => o.stare === 'aprobare')
   const ciorne = oferte.filter((o) => o.stare === 'ciorna')
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-6">
-        <h1 className="first-letter:uppercase">{titlu}</h1>
-        {vanzari ? <div className="flex gap-3"><Link href="/cereri/noua" className="buton">Cerere nouă</Link><Link href="/oferte/noua" className="buton buton-rosu">Ofertă nouă</Link></div> : <Link href="/stoc/scaneaza" className="buton buton-rosu">Scanează</Link>}
+        <h1 className="first-letter:uppercase">{ziLunga(zi)}</h1>
+        {vanzari ? <div className="flex gap-3"><Link href="/cereri/noua" className="buton">Cerere nouă</Link><Link href="/oferte/noua" className="buton buton-rosu">Ofertă nouă</Link></div> : u.rol !== 'montator' && <Link href="/stoc/scaneaza" className="buton buton-rosu">Scanează</Link>}
       </div>
-      <div className="mt-12 grid gap-x-16 gap-y-14 lg:grid-cols-[3fr_2fr]">
+      <div className={atelier ? 'mt-10 max-w-3xl' : 'mt-12 grid gap-x-16 gap-y-14 lg:grid-cols-[3fr_2fr]'}>
+        {atelier ? <ZiuaMea sarcini={ale} azi={zi} gol="Nimic programat pentru tine azi." /> : !vanzari && ale.length > 0 && <ZiuaMea sarcini={ale} azi={zi} gol="Niciun pas pentru tine azi." />}
         {vanzari && <div className="grid content-start gap-14">
+          {rezolva.length + neprogramate.length > 0 && <section>
+            <h2>Lucrări de rezolvat</h2>
+            <ul className="mt-4 border-t">
+              {rezolva.map((x) => <li key={x.id} className="grid grid-cols-[1fr_auto] gap-x-6 border-b py-3.5"><Link href={`/lucrari/${x.lucrareId}`} className="text-lg font-medium hover:underline">{x.titlu}</Link><span className="text-galben">{x.confirmare === 'alta_zi' ? 'cere altă zi' : 'întârziat'}</span><span className="col-span-2 text-stins">{x.confirmare === 'alta_zi' ? `${x.client}, ${x.nume.toLocaleLowerCase('ro')} ${ziScurta(x.dela)}: ${x.mesaj}` : `${x.nume}, trebuia gata ${ziScurta(x.panaLa)}`}</span></li>)}
+              {neprogramate.map((x) => <li key={x.id} className="grid grid-cols-[1fr_auto] gap-x-6 border-b py-3.5"><Link href={`/lucrari/${x.id}`} className="text-lg font-medium hover:underline">{x.titlu}</Link><span className="text-stins">de programat</span><span className="col-span-2 text-stins">{x.client}</span></li>)}
+            </ul>
+          </section>}
           <section>
             <h2>De sunat</h2>
             {deSunat.length === 0 ? <p className="mt-3 text-stins">Nicio revenire programată pentru azi.</p> : (
@@ -65,7 +79,8 @@ export default async function Azi() {
             )}
           </section>
         </div>}
-        <div className="grid content-start gap-14">
+        {!atelier && <div className="grid content-start gap-14">
+          {ale.length > 0 && vanzari && <section><h2>Pașii tăi</h2><ul className="mt-4 border-t">{ale.slice(0, 6).map((s) => <li key={s.id} className="grid grid-cols-[1fr_auto] gap-x-4 border-b py-3"><Link href={`/sarcini/${s.id}`} className="hover:underline">{s.nume}<span className="block text-[0.95rem] text-stins">{s.titlu}</span></Link><span className={s.panaLa < zi ? 'text-galben' : 'text-stins'}>{s.dela <= zi ? 'azi' : ziScurta(s.dela)}</span></li>)}</ul></section>}
           {poate(u.rol, 'aproba_discount') && deAprobat.length > 0 && (
             <section>
               <h2>De aprobat</h2>
@@ -103,7 +118,7 @@ export default async function Azi() {
                 <tbody>{agenti.map((a) => <tr key={a.nume}><td>{a.nume}</td><td className="dr">{a.castigate} din {a.decise}</td><td className="dr">{a.rata}%</td></tr>)}</tbody></table>
             </section>
           )}
-        </div>
+        </div>}
       </div>
     </>
   )

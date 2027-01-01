@@ -147,7 +147,7 @@ test('inventar cu telefonul: eticheta citită de cameră, un cod scris și o pla
   const form = page.locator('details[open]')
   await form.getByLabel('Nume').fill('Curte probă')
   await form.getByRole('button', { name: 'Adaugă depozitul' }).click()
-  await expect(page.getByText('Curte probă').first()).toBeVisible()
+  await expect(page.locator('summary', { hasText: 'Curte probă' })).toBeVisible()
   const [a, b, c] = await adauga(page, /^Onix Retezat/, '200', '100', '3', { depozit: 'Curte probă' })
   const [dale] = await adauga(page, /^Onix Retezat/, '60', '60', '50', { depozit: 'Curte probă', fel: 'dale' })
 

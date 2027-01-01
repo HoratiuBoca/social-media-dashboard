@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ilike, or } from 'drizzle-orm'
+import { and, asc, desc, eq, ilike, isNull, or } from 'drizzle-orm'
 import { z } from 'zod'
 import { clienti, db, jurnal, niveluri, oferte, preturiClient, produse, utilizatori, variante, type Db } from '@/db'
 import { poate } from '@/lib/drepturi'
@@ -50,7 +50,7 @@ export async function fisaClient(u: Utilizator, id: string) {
   if (!client) throw negasit('Clientul nu există.')
   const [lista, speciale, istoric] = await Promise.all([
     db.select({ id: oferte.id, numar: oferte.numar, titlu: oferte.titlu, stare: oferte.stare, totalBani: oferte.totalBani, moneda: oferte.moneda, creataLa: oferte.creataLa })
-      .from(oferte).where(and(eq(oferte.clientId, id), poate(u.rol, 'toate_ofertele') ? undefined : eq(oferte.responsabilId, u.id))).orderBy(desc(oferte.creataLa)),
+      .from(oferte).where(and(eq(oferte.clientId, id), isNull(oferte.actPentru), poate(u.rol, 'toate_ofertele') ? undefined : eq(oferte.responsabilId, u.id))).orderBy(desc(oferte.creataLa)),
     db.select({ variantaId: preturiClient.variantaId, bani: preturiClient.bani, moneda: preturiClient.moneda, pana: preturiClient.pana, produs: produse.nume, grosimeMm: variante.grosimeMm, finisaj: variante.finisaj, unitate: produse.unitate })
       .from(preturiClient).innerJoin(variante, eq(variante.id, preturiClient.variantaId)).innerJoin(produse, eq(produse.id, variante.produsId)).where(eq(preturiClient.clientId, id)).orderBy(produse.nume),
     db.select({ mesaj: jurnal.mesaj, la: jurnal.la, cine: utilizatori.nume }).from(jurnal).leftJoin(utilizatori, eq(utilizatori.id, jurnal.utilizatorId))

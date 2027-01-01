@@ -29,7 +29,7 @@ export default async function FisaPlaca({ params, searchParams }: { params: Prom
   const u = await cereUtilizator()
   const [{ cod }, { oferta }] = await Promise.all([params, searchParams])
   const p = await sauNegasit(fisaPlaca(u, decodeURIComponent(cod)))
-  const gestiune = poate(u.rol, 'stoc'), inStoc = p.stare === 'stoc', dale = p.fel === 'dale'
+  const gestiune = poate(u.rol, 'stoc'), taiere = poate(u.rol, 'taiere'), inStoc = p.stare === 'stoc', dale = p.fel === 'dale'
   const [lucrari, clienti, depozite] = await Promise.all([inStoc ? lucrariDeschise(u) : [], inStoc && p.libere > 0 ? listaClienti() : [], gestiune ? listaDepozite() : []])
   const mm2 = suprafataMm2(p)
   const rezervataPentru = p.rezervari.find((r) => r.ofertaId)?.ofertaId ?? ''
@@ -53,7 +53,7 @@ export default async function FisaPlaca({ params, searchParams }: { params: Prom
       <div className="min-w-0">
         <p className="text-stins">{NUME_FEL[p.fel]}</p>
         <h1 className="mt-1">{p.cod}</h1>
-        <p className="mt-2 text-lg"><Link href={`/catalog/${p.produsId}`} className="hover:underline">{p.nume}</Link></p>
+        <p className="mt-2 text-lg">{gestiune || poate(u.rol, 'vanzari') ? <Link href={`/catalog/${p.produsId}`} className="hover:underline">{p.nume}</Link> : p.nume}</p>
         {/* Cota de sus și cea din dreapta, ca pe o schiță de atelier. */}
         <div className="mt-8 grid w-full max-w-2xl grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2">
           <span className="flex items-center gap-3 text-[0.95rem] text-stins before:h-px before:flex-1 before:bg-linie-tare after:h-px after:flex-1 after:bg-linie-tare">{mmInCm(p.lungimeMm)} cm</span><span />
@@ -67,7 +67,7 @@ export default async function FisaPlaca({ params, searchParams }: { params: Prom
         <p className="text-xl font-medium">{!inStoc ? <StareaPlacii stare={p.stare} /> : p.libere === 0 ? <Semn fel="rosu">Rezervată</Semn> : <Semn fel="verde">{dale && p.rezervari.length ? `${numara(p.libere, 'bucată liberă', 'bucăți libere')}` : 'Liberă'}</Semn>}</p>
         {p.rezervari.map((r) => (
           <div key={r.id} className="mt-4 border-t pt-3">
-            <p>{r.ofertaId && (r.utilizatorId === u.id || poate(u.rol, 'toate_ofertele')) ? <Link href={`/oferte/${r.ofertaId}`} className="legatura">{r.oferta}</Link> : r.oferta ?? r.client}{dale && `, ${r.bucati} buc`}</p>
+            <p>{r.ofertaId && poate(u.rol, 'vanzari') && (r.utilizatorId === u.id || poate(u.rol, 'toate_ofertele')) ? <Link href={`/oferte/${r.ofertaId}`} className="legatura">{r.oferta}</Link> : r.oferta ?? r.client}{dale && `, ${r.bucati} buc`}</p>
             <p className="text-stins">{r.oferta && `${r.client}. `}{r.fixa ? 'Ofertă acceptată, rămâne până la tăiere.' : `Până la ${formatZi(r.panaLa)}, pusă de ${r.cine}.`}</p>
             {(r.utilizatorId === u.id || poate(u.rol, 'toate_ofertele')) && <div className="mt-3"><Actiune mic actiune={actElibereaza.bind(null, r.id)}>Eliberează</Actiune></div>}
           </div>
@@ -76,7 +76,7 @@ export default async function FisaPlaca({ params, searchParams }: { params: Prom
         {inStoc && (
           <div className="mt-6 border-t">
             {p.libere > 0 && poate(u.rol, 'vanzari') && (
-              <Sectiune titlu="Rezervă" deschis={!!oferta || !gestiune}>
+              <Sectiune titlu="Rezervă" deschis={!!oferta || !taiere}>
                 <Formular actiune={actRezerva.bind(null, p.cod)} buton="Rezervă" confirmare="Rezervată" goleste>
                   <div className="grid gap-5">
                     <Alege eticheta="Pentru" name="pentru" defaultValue={oferta ? `oferta:${oferta}` : ''} required>
@@ -89,19 +89,19 @@ export default async function FisaPlaca({ params, searchParams }: { params: Prom
                 </Formular>
               </Sectiune>
             )}
-            {gestiune && <>
-              {!dale && <Sectiune titlu="Taie"><Taiere cod={p.cod} placa={{ lungimeMm: p.lungimeMm, latimeMm: p.latimeMm }} raft={p.raft} lucrare={rezervataPentru} lucrari={lucrari.map((l) => ({ id: l.id, nume: `${l.titlu}, ${l.client}` }))} /></Sectiune>}
-              <Sectiune titlu="Mută"><Formular actiune={actMuta.bind(null, p.cod)} buton="Mută" confirmare="Mutată" secundar>{campuriLoc}</Formular></Sectiune>
+            {taiere && <>
+              {!dale && <Sectiune titlu="Taie" deschis={!gestiune}><Taiere cod={p.cod} placa={{ lungimeMm: p.lungimeMm, latimeMm: p.latimeMm }} raft={p.raft} lucrare={rezervataPentru} lucrari={lucrari.map((l) => ({ id: l.id, nume: `${l.titlu}, ${l.client}` }))} /></Sectiune>}
+              {gestiune && <Sectiune titlu="Mută"><Formular actiune={actMuta.bind(null, p.cod)} buton="Mută" confirmare="Mutată" secundar>{campuriLoc}</Formular></Sectiune>}
               <Sectiune titlu="Scoate din stoc">
                 <Formular actiune={actScoate.bind(null, p.cod)} buton="Scoate din stoc" confirmare="Scoasă" secundar>
                   <div className="grid gap-5">
-                    <div className="grid grid-cols-2 gap-x-6"><Alege eticheta="De ce" name="fel" defaultValue="consum"><option value="consum">Folosită la o lucrare</option><option value="rebut">Spartă sau rebut</option><option value="retur">Retur la furnizor</option></Alege>{dale && <Camp eticheta={`Bucăți, din ${p.bucati}`} name="bucati" inputMode="numeric" required />}</div>
+                    <div className="grid grid-cols-2 gap-x-6"><Alege eticheta="De ce" name="fel" defaultValue="consum"><option value="consum">Folosită la o lucrare</option>{gestiune && <><option value="rebut">Spartă sau rebut</option><option value="retur">Retur la furnizor</option></>}</Alege>{dale && <Camp eticheta={`Bucăți, din ${p.bucati}`} name="bucati" inputMode="numeric" required />}</div>
                     <Alege eticheta="Lucrarea" name="ofertaId" defaultValue={rezervataPentru}>{alegeLucrare('Fără lucrare')}</Alege>
-                    <Camp eticheta="Ce s-a întâmplat" name="motiv" ajutor="Obligatoriu la rebut și retur" />
+                    <Camp eticheta="Ce s-a întâmplat" name="motiv" ajutor={gestiune ? 'Obligatoriu la rebut și retur' : undefined} />
                   </div>
                 </Formular>
               </Sectiune>
-              <Sectiune titlu="Corectează datele">
+              {gestiune && <Sectiune titlu="Corectează datele">
                 <Formular actiune={actCorecteaza.bind(null, p.cod)} buton="Salvează" secundar>
                   <div className="grid grid-cols-2 gap-x-6 gap-y-5">
                     <Camp eticheta="Lungime, cm" name="lungime" inputMode="decimal" defaultValue={mmInCm(p.lungimeMm)} required /><Camp eticheta="Lățime, cm" name="latime" inputMode="decimal" defaultValue={mmInCm(p.latimeMm)} required />
@@ -112,7 +112,7 @@ export default async function FisaPlaca({ params, searchParams }: { params: Prom
                     <div className="col-span-2"><CampPoza eticheta="Poza bucății" name="poza" ajutor="fotografiaz-o în curte" /></div>
                   </div>
                 </Formular>
-              </Sectiune>
+              </Sectiune>}
             </>}
           </div>
         )}

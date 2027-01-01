@@ -2,13 +2,14 @@ import { alias } from 'drizzle-orm/pg-core'
 import { and, asc, desc, eq, gte, inArray, isNull, ne, or, sql as q } from 'drizzle-orm'
 import { z } from 'zod'
 import {
-  clienti, comenziFurnizor, comenziLinii, db, depozite, furnizori, jurnal, miscari, oferte, placi, produse, receptii, rezervari, utilizatori, variante,
+  clienti, comenziFurnizor, comenziLinii, db, depozite, furnizori, jurnal, lucrari, miscari, oferte, placi, produse, receptii, rezervari, utilizatori, variante,
   type Db, type FelMiscare, type StarePlaca,
 } from '@/db'
 import { azi, formatZi } from '@/lib/data'
 import { poate } from '@/lib/drepturi'
 import { calculeazaLinie, seAduna } from '@/lib/oferta/calcul'
 import type { CorpOferta } from '@/lib/oferta/tipuri'
+import { FARA_LOC, locDinText } from '@/lib/traseu'
 import { codDinText, FELURI_PLACA, incape, mpSutimi, problemaTaiere, SERIE, suprafataMm2, valoareBani, type FelPlaca } from '@/lib/stoc'
 import { cere, Eroare, esteUuid, negasit, noteaza, numarUrmator, numeVarianta, type Utilizator } from './comun'
 
@@ -28,9 +29,10 @@ const activa = () => and(isNull(rezervari.incheiataLa), or(gte(rezervari.panaLa,
 
 export const listaDepozite = (toate = false) => db.select().from(depozite).where(toate ? undefined : eq(depozite.activ, true)).orderBy(asc(depozite.nume))
 
-export async function salveazaDepozit(u: Utilizator, id: string | null, d: { nume: string; adresa: string; activ: boolean }) {
+export async function salveazaDepozit(u: Utilizator, id: string | null, d: { nume: string; adresa: string; activ: boolean; harta?: string }) {
   cere(u, 'setari')
-  const date = valideaza(z.object({ nume: z.string().trim().min(1, 'Scrie numele depozitului.').max(80), adresa: z.string().trim().max(200), activ: z.boolean() }), d)
+  const date = { ...valideaza(z.object({ nume: z.string().trim().min(1, 'Scrie numele depozitului.').max(80), adresa: z.string().trim().max(200), activ: z.boolean() }), d), loc: locDinText(d.harta ?? '') }
+  if (d.harta?.trim() && !date.loc) throw new Eroare(FARA_LOC)
   const [dublu] = await db.select({ id: depozite.id }).from(depozite).where(and(eq(depozite.nume, date.nume), id ? ne(depozite.id, id) : undefined))
   if (dublu) throw new Eroare('Există deja un depozit cu acest nume.')
   if (id && !date.activ) {
@@ -263,6 +265,8 @@ export async function rezerva(u: Utilizator, cod: string, r: { ofertaId?: string
       const [o] = esteUuid(r.ofertaId) ? await tx.select().from(oferte).where(eq(oferte.id, r.ofertaId)) : []
       if (!o || (o.responsabilId !== u.id && !poate(u.rol, 'toate_ofertele'))) throw new Eroare('Oferta nu există sau nu ai acces la ea.')
       if (o.stare === 'refuzata') throw new Eroare('Oferta a fost refuzată.')
+      if (o.actPentru) throw new Eroare('Piatra se rezervă pe lucrare, nu pe actul adițional.')
+      await cereDeschisa(tx, o.id)
       pentru = o.titlu
     } else {
       const [c] = esteUuid(r.clientId!) ? await tx.select().from(clienti).where(eq(clienti.id, r.clientId!)) : []
@@ -297,9 +301,9 @@ async function incheie(d: Db, u: Utilizator | null, lista: (typeof rezervari.$in
 }
 
 /** După decizia clientului: la refuz se eliberează tot, la acceptare doar piatra din variantele nealese. */
-export async function rezervariDupaDecizie(d: Db, u: Utilizator | null, ofertaId: string, corp: CorpOferta | null) {
+export async function rezervariDupaDecizie(d: Db, u: Utilizator | null, ofertaId: string, corp: CorpOferta | null, inainte?: CorpOferta) {
   const r = await d.select({ r: rezervari, v: placi.variantaId }).from(rezervari).innerJoin(placi, eq(placi.id, rezervari.placaId)).where(and(eq(rezervari.ofertaId, ofertaId), isNull(rezervari.incheiataLa)))
-  const toate = new Set(corp?.pachete.flatMap((p) => p.linii.map((l) => l.variantaId)) ?? [])
+  const toate = new Set([...(corp?.pachete ?? []), ...(inainte?.pachete ?? [])].flatMap((p) => p.linii.map((l) => l.variantaId)))
   const alese = new Set(corp?.pachete.filter(seAduna).flatMap((p) => p.linii.map((l) => l.variantaId)) ?? [])
   await incheie(d, u, r.filter((x) => !corp || (toate.has(x.v) && !alese.has(x.v))).map((x) => x.r))
 }
@@ -323,13 +327,19 @@ async function elibereazaPentru(d: Db, u: Utilizator, p: Placa, ofertaId: string
 const Rest = z.object({ lungimeMm: z.number().int().min(0).max(10_000), latimeMm: z.number().int().min(0).max(10_000), bucati: z.number().int().min(0).max(50), raft: text(40) })
 async function ofertaPentru(d: Db, id: string | null) {
   if (!id) return null
-  const [o] = esteUuid(id) ? await d.select({ id: oferte.id }).from(oferte).where(eq(oferte.id, id)) : []
-  if (!o) throw new Eroare('Lucrarea aleasă nu există.')
+  const [o] = esteUuid(id) ? await d.select({ id: oferte.id, act: oferte.actPentru }).from(oferte).where(eq(oferte.id, id)) : []
+  if (!o || o.act) throw new Eroare('Lucrarea aleasă nu există.')
+  await cereDeschisa(d, o.id)
   return o.id
+}
+/** Pe o lucrare predată sau anulată nu se mai pune piatră. */
+async function cereDeschisa(d: Db, ofertaId: string) {
+  const [l] = await d.select({ stare: lucrari.stare, numar: lucrari.numar }).from(lucrari).where(eq(lucrari.ofertaId, ofertaId))
+  if (l && l.stare !== 'deschisa') throw new Eroare(`Lucrarea ${l.numar} este deja încheiată.`)
 }
 
 export async function taie(u: Utilizator, cod: string, t: { ofertaId: string | null; resturi: z.input<typeof Rest>[] }): Promise<string[]> {
-  cere(u, 'stoc')
+  cere(u, 'taiere')
   const resturi = valideaza(z.array(Rest).max(20), t.resturi)
   return db.transaction(async (tx) => {
     const p = await dupaCod(tx, cod, true)
@@ -355,7 +365,7 @@ export async function taie(u: Utilizator, cod: string, t: { ofertaId: string | n
 const IESIRE = { consum: 'consumata', rebut: 'rebut', retur: 'returnata', lipsa: 'lipsa' } as const satisfies Partial<Record<FelMiscare, StarePlaca>>
 export type FelIesire = keyof typeof IESIRE
 export async function scoate(u: Utilizator, cod: string, e: { fel: FelIesire; bucati?: number; ofertaId?: string | null; motiv: string }) {
-  cere(u, 'stoc')
+  cere(u, e.fel === 'consum' ? 'taiere' : 'stoc')
   if (!(e.fel in IESIRE)) throw new Eroare('Alege de ce iese din stoc.')
   const motiv = e.motiv.trim().slice(0, 300)
   if (e.fel !== 'consum' && !motiv) throw new Eroare('Scrie pe scurt de ce.')
@@ -383,8 +393,10 @@ export async function readu(u: Utilizator, cod: string) {
     if (rest) throw new Eroare(`Din ${p.cod} s-au tăiat deja resturi (${rest.cod}), deci nu se mai poate întoarce.`)
     const [dep] = await tx.select().from(depozite).where(eq(depozite.id, p.depozitId))
     if (!dep!.activ) throw new Eroare(`Depozitul ${dep!.nume} este închis.`)
+    // Întoarcerea scade din consumul lucrării pe care fusese trecută.
+    const [iesire] = await tx.select({ ofertaId: miscari.ofertaId }).from(miscari).where(and(eq(miscari.placaId, p.id), isNull(miscari.inDepozitId))).orderBy(desc(miscari.id)).limit(1)
     await tx.update(placi).set({ stare: 'stoc' }).where(eq(placi.id, p.id))
-    await scrieMiscare(tx, u, p.id, 'corectie', toata(p), { in: p.depozitId })
+    await scrieMiscare(tx, u, p.id, 'corectie', toata(p), { in: p.depozitId, ofertaId: iesire?.ofertaId })
   })
 }
 
@@ -411,11 +423,25 @@ export async function piatraOfertei(o: { id: string; corp: CorpOferta }) {
   })
 }
 
-/** Lucrările pentru care se poate rezerva sau tăia, văzute de utilizator. */
+/** Ofertele și lucrările pentru care se poate rezerva sau tăia, văzute de utilizator. Actele adiționale țin de lucrarea lor. */
 export async function lucrariDeschise(u: Utilizator) {
-  const toate = poate(u.rol, 'toate_ofertele') || poate(u.rol, 'stoc')
-  return db.select({ id: oferte.id, numar: oferte.numar, titlu: oferte.titlu, client: clienti.nume, stare: oferte.stare }).from(oferte).innerJoin(clienti, eq(clienti.id, oferte.clientId))
-    .where(and(ne(oferte.stare, 'refuzata'), toate ? undefined : eq(oferte.responsabilId, u.id))).orderBy(desc(oferte.actualizataLa)).limit(300)
+  const toate = poate(u.rol, 'toate_ofertele') || poate(u.rol, 'taiere')
+  return db.select({ id: oferte.id, numar: q<string>`coalesce(${lucrari.numar}, ${oferte.numar})`, titlu: oferte.titlu, client: clienti.nume, stare: oferte.stare }).from(oferte).innerJoin(clienti, eq(clienti.id, oferte.clientId)).leftJoin(lucrari, eq(lucrari.ofertaId, oferte.id))
+    .where(and(ne(oferte.stare, 'refuzata'), isNull(oferte.actPentru), or(isNull(lucrari.id), eq(lucrari.stare, 'deschisa')), toate ? undefined : eq(oferte.responsabilId, u.id))).orderBy(desc(oferte.actualizataLa)).limit(300)
+}
+
+/** Ce piatră a mers în lucrare: bucățile ieșite, mai puțin resturile întoarse în stoc. */
+export async function consumLucrare(u: Utilizator, ofertaId: string) {
+  const r = await db.select({ placaId: miscari.placaId, cod: placi.cod, fel: placi.fel, v: placi.variantaId, costMpBani: placi.costMpBani, mm2: miscari.mm2, bucati: miscari.bucati, iese: q<boolean>`${miscari.inDepozitId} is null`, produs: produse.nume, grosimeMm: variante.grosimeMm, finisaj: variante.finisaj })
+    .from(miscari).innerJoin(placi, eq(placi.id, miscari.placaId)).innerJoin(variante, eq(variante.id, placi.variantaId)).innerJoin(produse, eq(produse.id, variante.produsId)).where(eq(miscari.ofertaId, ofertaId)).orderBy(asc(miscari.id))
+  return [...Map.groupBy(r, (x) => x.v)].map(([variantaId, m]) => {
+    const placile = [...Map.groupBy(m, (x) => x.placaId).values()].map((x) => ({ cod: x[0]!.cod, fel: x[0]!.fel, mm2: x.reduce((a, y) => a + (y.iese ? y.mm2 : -y.mm2), 0), bucati: x.reduce((a, y) => a + (y.iese ? y.bucati : -y.bucati), 0), cost: x[0]!.costMpBani })).filter((x) => x.mm2 !== 0)
+    return {
+      variantaId, nume: numeVarianta(m[0]!.produs, m[0]!), mp: mpSutimi(placile.reduce((a, x) => a + x.mm2, 0)),
+      taiate: placile.filter((x) => x.mm2 > 0).map((x) => ({ cod: x.cod, fel: x.fel, bucati: x.bucati })), resturi: placile.filter((x) => x.mm2 < 0).map((x) => x.cod),
+      costBani: vedeCosturi(u) ? placile.reduce((a, x) => a + Math.sign(x.mm2) * valoareBani(Math.abs(x.mm2), x.cost ?? 0), 0) : null,
+    }
+  }).filter((x) => x.taiate.length || x.resturi.length)
 }
 
 /** Rezervările care expiră în zilele următoare și încă nu au ofertă acceptată. */

@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { and, desc, eq, inArray } from 'drizzle-orm'
+import { and, desc, eq, gt, inArray } from 'drizzle-orm'
 import {
   cereri, clienti, db, niveluri, oferte, oferteVersiuni, preturi, preturiClient, produse, setari, utilizatori, variante,
   type Db,
@@ -8,11 +8,14 @@ import { adaugaZile, azi } from '@/lib/data'
 import { poate } from '@/lib/drepturi'
 import { convertesteBani, rotunjesteImpartire as impart, type Moneda } from '@/lib/numere'
 import { calculeazaLinie, calculeazaOferta, mlMuchii, reducereEfectivaBp, seAduna } from '@/lib/oferta/calcul'
+import { diferente } from '@/lib/oferta/diferente'
 import { faraCosturi, type DocumentOferta } from '@/lib/oferta/document'
 import { CorpOferta, type Linie, type Unitate } from '@/lib/oferta/tipuri'
 import { rezolvaPret, type SursaPret } from '@/lib/pret'
 import { facturaSagaXml, type FacturaSaga } from '@/lib/saga/xml'
+import { comandaInVigoare, reducereSemnata } from './acte'
 import { cere, Eroare, esteUuid, negasit, noteaza, numarUrmator, numeVarianta, type Utilizator } from './comun'
+import { dupaAcceptare } from './lucrari'
 import { rezervariDupaDecizie, stocLiber } from './stoc'
 
 type RandOferta = typeof oferte.$inferSelect
@@ -130,6 +133,12 @@ function cereEditabila(u: Utilizator, o: RandOferta, rev: number) {
   if (o.rev !== rev) throw new Eroare('Oferta a fost modificată între timp de altcineva. Reîncarcă pagina ca să vezi ultima variantă.')
 }
 
+/** Reducerea pe care omul o poate da fără aprobare; null când le poate aproba singur. */
+export async function limitaReducere(u: Utilizator, o: { actPentru: string | null }): Promise<number | null> {
+  if (poate(u.rol, 'aproba_discount')) return null
+  return o.actPentru ? Math.max(u.discountMaxBp, reducereSemnata((await comandaInVigoare(db, o.actPentru)).o)) : u.discountMaxBp
+}
+
 export type AntetOferta = { titlu: string; santier: string; note: string; valabilaPana: string; discountBp: number }
 
 export async function salveazaOferta(u: Utilizator, id: string, rev: number, date: AntetOferta & { corp: unknown }) {
@@ -160,6 +169,7 @@ export async function schimbaConditii(
   await db.transaction(async (tx) => {
     const o = await gaseste(tx, u, id, true)
     cereEditabila(u, o, rev)
+    if (o.actPentru) throw new Eroare('Clientul, moneda, cursul și TVA rămân cele din comanda semnată.')
     const noi = { ...o, ...c, clientId: c.clientId ?? o.clientId }
     const catalog = await articole(tx, noi, true)
     const converteste = (bani: number, cuTva: boolean) => {
@@ -193,6 +203,7 @@ const varianteDin = (corp: CorpOferta) =>
 
 async function construiesteDocument(d: Db, o: RandOferta): Promise<DocumentOferta> {
   const ids = varianteDin(o.corp)
+  const comanda = o.actPentru ? (await comandaInVigoare(d, o.actPentru)).o : null
   const [[s], [c], [a], poze] = await Promise.all([
     d.select().from(setari), d.select().from(clienti).where(eq(clienti.id, o.clientId)),
     d.select().from(utilizatori).where(eq(utilizatori.id, o.responsabilId)),
@@ -208,6 +219,7 @@ async function construiesteDocument(d: Db, o: RandOferta): Promise<DocumentOfert
     numar: o.numar, versiune: o.versiune, titlu: o.titlu, santier: o.santier, data: azi(), valabilaPana: o.valabilaPana,
     moneda: o.moneda, curs: o.curs, cotaTvaBp: o.cotaTvaBp, preturiCuTva: o.preturiCuTva, discountBp: o.discountBp, note: o.note,
     corp: faraCosturi(o.corp), poze: Object.fromEntries(poze.filter((p) => p.url).map((p) => [p.id, p.url])),
+    ...(comanda ? { act: { nr: o.actNr!, comanda: comanda.numar, inainte: faraCosturi(comanda.corp), discountInainteBp: comanda.discountBp } } : {}),
   }
 }
 
@@ -237,7 +249,10 @@ export async function trimiteOferta(u: Utilizator, id: string): Promise<'trimisa
     const faraFinisaj = linii.find((l) => l.fel === 'piese' && !l.muchie && mlMuchii(l) > 0)
     if (faraFinisaj) throw new Eroare(`La „${faraFinisaj.descriere}” ai muchii marcate fără finisaj. Alege finisajul sau scoate marcajul.`)
     if (o.valabilaPana < azi()) throw new Eroare('Data de valabilitate a trecut. Alege una nouă.')
-    if (!aproba && reducereEfectivaBp(o.corp, o.discountBp) > u.discountMaxBp) {
+    const comanda = o.actPentru ? await comandaInVigoare(tx, o.actPentru) : null
+    if (comanda && comanda.stare !== 'deschisa') throw new Eroare(`Lucrarea ${comanda.numar} este deja încheiată.`)
+    if (comanda && comanda.o.discountBp === o.discountBp && !diferente(comanda.o.corp, o.corp).length) throw new Eroare('Actul nu schimbă nimic față de comandă.')
+    if (!aproba && reducereEfectivaBp(o.corp, o.discountBp) > Math.max(u.discountMaxBp, comanda ? reducereSemnata(comanda.o) : 0)) {
       await tx.update(oferte).set({ stare: 'aprobare', rev: o.rev + 1 }).where(eq(oferte.id, id))
       await noteaza(tx, u, 'oferta', id, 'A cerut aprobare pentru reducere.')
       return 'aprobare'
@@ -257,7 +272,16 @@ async function treci(u: Utilizator, id: string, din: RandOferta['stare'][], set:
     const nou = typeof set === 'function' ? set(o) : set
     await tx.update(oferte).set({ ...nou, rev: o.rev + 1, actualizataLa: new Date() }).where(eq(oferte.id, id))
     await noteaza(tx, u, 'oferta', id, mesaj)
-    if (o.stare === 'trimisa' && (nou.stare === 'acceptata' || nou.stare === 'refuzata')) await rezervariDupaDecizie(tx, u, id, nou.stare === 'acceptata' ? o.corp : null)
+    if (nou.stare === 'acceptata') await dupaAcceptare(tx, u, o, o.corp)
+    else if (o.stare === 'trimisa' && nou.stare === 'refuzata') {
+      if (o.actPentru) await noteaza(tx, u, 'lucrare', o.actPentru, `Clientul a refuzat actul adițional ${o.actNr}. Comanda rămâne cum era.`)
+      else await rezervariDupaDecizie(tx, u, id, null)
+    }
+    else if (o.actPentru) {
+      const comanda = await comandaInVigoare(tx, o.actPentru)
+      const [alt] = await tx.select({ id: oferte.id }).from(oferte).where(and(eq(oferte.actPentru, o.actPentru), gt(oferte.actNr, o.actNr!))).limit(1)
+      if (comanda.stare !== 'deschisa' || alt) throw new Eroare('Actul nu se mai poate relua. Deschide unul nou din lucrare.')
+    }
   })
 }
 
@@ -295,7 +319,7 @@ export async function semneazaOferta(cheie: string, versiune: number, date: { nu
   await db.transaction(async (tx) => {
     const [o] = await tx.select().from(oferte).where(eq(oferte.cheie, cheie)).for('update')
     if (!o) throw negasit('Oferta nu există.')
-    if (o.stare === 'acceptata') throw new Eroare('Oferta a fost deja acceptată.')
+    if (o.stare === 'acceptata') throw new Eroare('Documentul a fost deja semnat.')
     if (o.stare !== 'trimisa' || o.versiune !== versiune) throw new Eroare('Oferta se actualizează. Vei primi o versiune nouă.')
     if (o.valabilaPana < azi()) throw new Eroare('Oferta a expirat. Cere una actualizată.')
     const alege = (corp: CorpOferta): CorpOferta => ({
@@ -311,7 +335,7 @@ export async function semneazaOferta(cheie: string, versiune: number, date: { nu
       .where(eq(oferteVersiuni.id, v!.id))
     await tx.update(oferte).set({ stare: 'acceptata', decisaLa: acum, corp, rev: o.rev + 1, ...totaluri(o, corp) }).where(eq(oferte.id, o.id))
     await noteaza(tx, null, 'oferta', o.id, `${nume} a semnat online versiunea ${versiune}.`)
-    await rezervariDupaDecizie(tx, null, o.id, corp)
+    await dupaAcceptare(tx, null, { ...o, corp }, corp)
   })
 }
 

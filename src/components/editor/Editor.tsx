@@ -2,7 +2,9 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
+import { actRenuntaLaAct } from '@/actions/lucrari'
 import { actSalveaza, actTrimite } from '@/actions/oferte'
+import { Actiune } from '@/components/Actiune'
 import { CampNumar } from '@/components/CampNumar'
 import { Problema } from '@/components/Formular'
 import { formatBani, formatProcent, formatSuma, type Moneda } from '@/lib/numere'
@@ -15,7 +17,7 @@ import { Conditii } from './Conditii'
 import { AntetLinii, RandLinie } from './RandLinie'
 
 export type OfertaEditor = AntetOferta & { id: string; numar: string; versiune: number; rev: number; stare: string; clientId: string; moneda: Moneda; curs: number; cotaTvaBp: number; preturiCuTva: boolean; corp: CorpOferta }
-type Props = { oferta: OfertaEditor; catalog: ArticolOferta[]; costuri: boolean; limitaBp: number | null; clienti: { id: string; nume: string }[] }
+type Props = { oferta: OfertaEditor; catalog: ArticolOferta[]; costuri: boolean; limitaBp: number | null; clienti: { id: string; nume: string }[]; act?: { nr: number; lucrareId: string; lucrare: string; inainteBani: number } }
 
 type Rev = { current: number }
 /** Ce era pe ecran la ieșirea din ofertă și salvarea aflată pe drum. La revenire rapidă pornim de aici, nu din pagina veche. */
@@ -42,7 +44,7 @@ export function Editor(p: Props) {
 
 type Tinta = { pachet: string; linie?: string; muchie?: boolean }
 
-function Foaie({ oferta: o, catalog, costuri, limitaBp, clienti, rev, gata, inlocuita }: Props & { rev: Rev; gata: Promise<boolean>; inlocuita: { current: boolean } }) {
+function Foaie({ oferta: o, catalog, costuri, limitaBp, clienti, act, rev, gata, inlocuita }: Props & { rev: Rev; gata: Promise<boolean>; inlocuita: { current: boolean } }) {
   const [corp, setCorp] = useState(o.corp)
   const [antet, setAntet] = useState<AntetOferta>({ titlu: o.titlu, santier: o.santier, note: o.note, valabilaPana: o.valabilaPana, discountBp: o.discountBp })
   const [tinta, setTinta] = useState<Tinta | null>(null)
@@ -138,7 +140,7 @@ function Foaie({ oferta: o, catalog, costuri, limitaBp, clienti, rev, gata, inlo
   return (
     <div ref={foaie} className="foaie grid gap-x-14 gap-y-10 xl:grid-cols-[minmax(0,1fr)_19rem]">
       <div className="min-w-0">
-        <p className="cifre text-stins">{o.numar}{o.versiune > 1 && `, versiunea ${o.versiune}`}{o.stare === 'aprobare' && ', așteaptă aprobarea reducerii'}</p>
+        <p className="cifre text-stins">{act && <>Act adițional {act.nr} la lucrarea <Link href={`/lucrari/${act.lucrareId}`} className="legatura text-text">{act.lucrare}</Link>, </>}{o.numar}{o.versiune > 1 && `, versiunea ${o.versiune}`}{o.stare === 'aprobare' && ', așteaptă aprobarea reducerii'}</p>
         <label className="block"><span className="sr-only">Titlul lucrării</span>
           <textarea rows={1} className="mt-1 field-sizing-content w-full resize-none bg-transparent pb-[0.18em] text-[clamp(2rem,1.5rem+1.8vw,3rem)] leading-[1.08] font-medium tracking-[-0.02em] outline-none focus:underline focus:decoration-rosu focus:decoration-2 focus:underline-offset-8" value={antet.titlu} onChange={(e) => puneAntet({ titlu: e.target.value.replace(/\n/g, ' ') })} /></label>
         <div className="mt-6 grid gap-x-8 gap-y-4 sm:grid-cols-[1fr_12rem]">
@@ -188,7 +190,7 @@ function Foaie({ oferta: o, catalog, costuri, limitaBp, clienti, rev, gata, inlo
           {!corp.pachete.length && <p className="mb-5 max-w-prose text-stins">Oferta se face din pachete: blat, scară, montaj. Începe cu primul și adaugă în el materialul și piesele.</p>}
           <button type="button" className="buton" onClick={() => modifica((c) => ({ pachete: [...c.pachete, pachetNou(`Pachet ${c.pachete.length + 1}`)] }))}>{corp.pachete.length ? 'Adaugă pachet' : 'Adaugă primul pachet'}</button>
         </div>
-        <label className="mt-14 block"><h2>Note pe ofertă</h2><textarea className="camp mt-2 field-sizing-content min-h-28" value={antet.note} onChange={(e) => puneAntet({ note: e.target.value })} /></label>
+        <label className="mt-14 block"><h2>{act ? 'Note pe actul adițional' : 'Note pe ofertă'}</h2><textarea className="camp mt-2 field-sizing-content min-h-28" value={antet.note} onChange={(e) => puneAntet({ note: e.target.value })} /></label>
       </div>
 
       <aside id="total" aria-label="Total" className="scroll-mt-24 xl:sticky xl:top-24 xl:self-start">
@@ -198,18 +200,19 @@ function Foaie({ oferta: o, catalog, costuri, limitaBp, clienti, rev, gata, inlo
           <dt>Fără TVA</dt><dd>{formatSuma(t.faraTvaBani)}</dd>
           <dt>TVA {formatProcent(o.cotaTvaBp)}</dt><dd>{formatSuma(t.tvaBani)}</dd>
         </dl>
-        <p className="mt-4 border-t pt-3 text-stins">Total cu TVA</p>
+        {act && <p className="cifre mt-4 flex items-baseline justify-between border-t pt-3"><span className="text-stins">Față de comandă</span><span>{t.totalBani > act.inainteBani && '+'}{formatSuma(t.totalBani - act.inainteBani)}</span></p>}
+        <p className="mt-4 border-t pt-3 text-stins">{act ? 'Totalul comenzii, cu TVA' : 'Total cu TVA'}</p>
         <p className="text-[2.25rem] leading-tight font-medium tracking-[-0.02em]">{formatSuma(t.totalBani)} <span className="text-lg font-normal tracking-normal text-stins">{o.moneda}</span></p>
         {costuri && t.faraTvaBani > 0 && <p className="mt-3">Marjă {formatBani(t.marjaBani, o.moneda)}{t.marjaBp !== null && `, ${Math.round(t.marjaBp / 100)}%`}{t.costLipsa && <span className="block text-sm text-stins">Unele linii nu au cost, marja reală e mai mică.</span>}</p>}
         {redusa > 0 && <p className="mt-3 text-stins">Față de prețurile din catalog, clientul primește {formatProcent(Math.round(redusa / 10) * 10)} reducere.</p>}
-        {pesteLimita && <p className="mt-3 border-l-2 border-galben pl-3">Limita ta este {formatProcent(limitaBp!)}. Oferta va merge întâi la aprobare.</p>}
+        {pesteLimita && <p className="mt-3 border-l-2 border-galben pl-3">Limita {act ? 'aici' : 'ta'} este {formatProcent(limitaBp!)}. {act ? 'Actul' : 'Oferta'} va merge întâi la aprobare.</p>}
         <div className="mt-6 grid gap-3">
           <button type="button" className="buton buton-rosu" onClick={laClient} disabled={trimite === 'Se trimite…'}>{o.stare === 'aprobare' ? 'Aprobă și trimite' : pesteLimita ? 'Cere aprobare' : 'Finalizează și fă linkul'}</button>
           <button type="button" className="buton" onClick={pdf}>Vezi PDF</button>
         </div>
         <div role="status" className="mt-4 min-h-6 text-[0.95rem]">{trimite ? (trimite === 'Se trimite…' ? trimite : <Problema>{trimite}</Problema>) : stare}
           {salvare.fel === 'eroare' && <button type="button" className="legatura ml-3" onClick={() => void salveaza()}>Încearcă din nou</button>}</div>
-        <div className="mt-8 border-t pt-4"><Conditii o={o} clienti={clienti} salveaza={async () => (!gresit() && (await salveaza()) ? rev.current : null)} /></div>
+        <div className="mt-8 border-t pt-4">{act ? <Actiune actiune={actRenuntaLaAct.bind(null, o.id, act.lucrareId)} intreaba="Comanda rămâne cum a fost semnată.">Renunță la act</Actiune> : <Conditii o={o} clienti={clienti} salveaza={async () => (!gresit() && (await salveaza()) ? rev.current : null)} />}</div>
       </aside>
 
       <div className="sticky bottom-0 z-10 -mx-[clamp(1rem,3.4vw,3rem)] flex items-baseline justify-between gap-4 border-t border-linie-tare bg-fond px-[clamp(1rem,3.4vw,3rem)] py-3 xl:hidden"><span className="text-sm">{stare}</span><a href="#total" className="text-xl font-medium">{formatBani(t.totalBani, o.moneda)}</a></div>

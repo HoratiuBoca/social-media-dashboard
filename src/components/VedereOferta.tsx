@@ -1,13 +1,11 @@
 import type { ReactNode } from 'react'
 import { formatZi } from '@/lib/data'
-import { formatCantUm, formatCurs, formatProcent, formatSuma, mmInCm } from '@/lib/numere'
+import { formatCantUm, formatCurs, formatProcent, formatSuma } from '@/lib/numere'
 import { calculeazaLinie, calculeazaOferta, seAduna, totalPachet } from '@/lib/oferta/calcul'
 import type { DocumentOferta } from '@/lib/oferta/document'
-import type { Linie, Pachet } from '@/lib/oferta/tipuri'
-
-/** Piesele pe scurt: „Blat 240 × 62 cm, 2 buc.” */
-export const pieseText = (l: Linie) => l.fel !== 'piese' ? [] : l.piese.filter((p) => p.lungimeMm || p.denumire).map((p) =>
-  [p.denumire, p.lungimeMm ? `${mmInCm(p.lungimeMm)}${p.latimeMm ? ` × ${mmInCm(p.latimeMm)}` : ''} cm` : '', p.bucati !== 1 ? `${p.bucati} buc.` : ''].filter(Boolean).join(', '))
+import { pieseText } from '@/lib/oferta/piese'
+import type { Pachet } from '@/lib/oferta/tipuri'
+import { Schimbari } from './Schimbari'
 
 function Linii({ p, moneda }: { p: Pachet; moneda: string }) {
   const cap = 'pb-2 text-right text-sm font-normal text-stins'
@@ -37,6 +35,7 @@ export function VedereOferta({ d, onAlege, children }: { d: DocumentOferta; onAl
   const pietre = [...new Map(d.corp.pachete.flatMap((p) => p.linii).filter((l) => l.variantaId && d.poze[l.variantaId]).map((l) => [d.poze[l.variantaId!]!, l.descriere])).entries()]
   return (
     <div>
+      {d.act && <><Schimbari d={{ ...d, act: d.act }} /><h2 className="mb-5">Comanda după schimbare</h2></>}
       {pietre.length > 0 && <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${Math.min(pietre.length, 3)}, minmax(0, 1fr))` }}>
         {pietre.slice(0, 3).map(([url, nume]) => <figure key={url}><div role="img" aria-label={nume} className="piatra h-[clamp(9rem,26vw,18rem)]" style={{ backgroundImage: `url(${url})` }} /><figcaption className="pt-2 text-[0.95rem] text-stins">{nume}</figcaption></figure>)}
       </div>}

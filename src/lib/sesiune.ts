@@ -15,10 +15,11 @@ export const utilizatorCurent = cache(async () => {
 export async function cereUtilizator(inapoi?: string) {
   return (await utilizatorCurent()) ?? redirect(inapoi ? `/intra?la=${encodeURIComponent(inapoi)}` : '/intra')
 }
-export async function cerePagina(drept: Drept) {
+/** Pagina se deschide cu oricare dintre drepturile date; altfel nu există. */
+export async function cerePagina(...drepturi: Drept[]) {
   const u = await cereUtilizator()
-  if (!poate(u.rol, drept)) notFound()
+  if (!drepturi.some((d) => poate(u.rol, d))) notFound()
   return u
 }
 /** Doar adrese din aplicație, ca un link străin să nu poată trimite omul în altă parte după ce intră. */
-export const inapoiSigur = (v: unknown) => (typeof v === 'string' && /^\/stoc\/[A-Z]-\d{4,8}$/.test(v) ? v : '/')
+export const inapoiSigur = (v: unknown) => (typeof v === 'string' && /^\/(stoc\/[A-Z]-\d{4,8}|sarcini\/[0-9a-f-]{36})$/.test(v) ? v : '/')

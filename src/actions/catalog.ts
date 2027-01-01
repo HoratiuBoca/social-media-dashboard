@@ -12,7 +12,7 @@ import { listaNiveluri } from '@/servicii/clienti'
 import { cere, noteaza } from '@/servicii/comun'
 import { salveazaDepozit } from '@/servicii/stoc'
 import { adaugaNivel, salveazaSetari, salveazaUtilizator } from '@/servicii/setari'
-import { incearca, numar, pozaDin, txt, type Rezultat } from './baza'
+import { gol, incearca, numar, pozaDin, txt, type Rezultat } from './baza'
 
 export async function actProdus(id: string | null, _: Rezultat, f: FormData): Promise<Rezultat> {
   const u = await cereUtilizator()
@@ -56,7 +56,7 @@ export async function actSetari(_: Rezultat, f: FormData): Promise<Rezultat> {
   const r = await incearca(() => salveazaSetari(u, {
     firma: txt(f, 'firma'), cif: txt(f, 'cif'), regCom: txt(f, 'regCom'), adresa: txt(f, 'adresa'), telefon: txt(f, 'telefon'), email: txt(f, 'email'), banca: txt(f, 'banca'), iban: txt(f, 'iban'),
     cotaTvaBp: numar(f, 'cotaTva', 'Cota de TVA') ?? 0, curs: numar(f, 'curs', 'Cursul', parseCurs) ?? 0,
-    valabilitateZile: numar(f, 'valabilitate', 'Valabilitatea', (t) => (/^\d+$/.test(t) ? Number(t) : null)) ?? 0, note: txt(f, 'note'),
+    valabilitateZile: numar(f, 'valabilitate', 'Valabilitatea', (t) => (/^\d+$/.test(t) ? Number(t) : null)) ?? 0, note: txt(f, 'note'), avansBp: numar(f, 'avans', 'Avansul') ?? 0,
   }))
   revalidatePath('/setari')
   return r
@@ -66,7 +66,7 @@ export async function actUtilizator(id: string | null, _: Rezultat, f: FormData)
   const rol = txt(f, 'rol') as Rol
   const r = await incearca(() => salveazaUtilizator(u, id, {
     nume: txt(f, 'nume'), email: txt(f, 'email').trim(), telefon: txt(f, 'telefon'), rol: ROLURI.includes(rol) ? rol : 'vanzator',
-    activ: id ? f.has('activ') : true, discountMaxBp: numar(f, 'discountMax', 'Discountul maxim') ?? 0, parola: txt(f, 'parola'),
+    activ: id ? f.has('activ') : true, discountMaxBp: numar(f, 'discountMax', 'Discountul maxim') ?? 0, depozitId: gol(txt(f, 'depozitId')), parola: txt(f, 'parola'),
   }))
   revalidatePath('/setari')
   return r
@@ -79,7 +79,7 @@ export async function actNivel(_: Rezultat, f: FormData): Promise<Rezultat> {
 }
 export async function actDepozit(id: string | null, _: Rezultat, f: FormData): Promise<Rezultat> {
   const u = await cereUtilizator()
-  const r = await incearca(() => salveazaDepozit(u, id, { nume: txt(f, 'nume'), adresa: txt(f, 'adresa'), activ: id ? f.has('activ') : true }))
+  const r = await incearca(() => salveazaDepozit(u, id, { nume: txt(f, 'nume'), adresa: txt(f, 'adresa'), harta: txt(f, 'harta'), activ: id ? f.has('activ') : true }))
   revalidatePath('/', 'layout')
   return r
 }

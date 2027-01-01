@@ -16,7 +16,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=.env src/db/migreaza.ts",
     "db:seed": "tsx --env-file-if-exists=.env src/db/seed.ts",
-    "db:stoc-demo": "tsx --env-file-if-exists=.env src/db/stoc-demo-ruleaza.ts"
+    "db:stoc-demo": "tsx --env-file-if-exists=.env src/db/stoc-demo-ruleaza.ts",
+    "db:lucrari-demo": "tsx --env-file-if-exists=.env src/db/lucrari-demo-ruleaza.ts"
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.9.2",

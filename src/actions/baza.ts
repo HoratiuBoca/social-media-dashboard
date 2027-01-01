@@ -34,11 +34,11 @@ export function numar(f: FormData, nume: string, eticheta: string, parse: (t: st
 }
 
 /** Poza din formular, curățată și păstrată; întoarce adresa ei sau undefined când nu s-a ales niciuna. */
-export async function pozaDin(f: FormData): Promise<(() => Promise<string>) | undefined> {
+export async function pozaDin(f: FormData, privata = false): Promise<(() => Promise<string>) | undefined> {
   const poza = f.get('poza')
   if (!(poza instanceof File) || !poza.size) return undefined
   if (poza.size > 8_000_000) throw new Eroare('Poza este prea mare. Alege una sub 8 MB.')
   const date = await pregatesteImagine(Buffer.from(await poza.arrayBuffer())).catch(() => { throw new Eroare('Fișierul ales nu este o poză JPG, PNG sau WebP.') })
-  return async () => `/imagini/${(await db.insert(imagini).values({ tip: 'image/jpeg', date }).returning({ id: imagini.id }))[0]!.id}`
+  return async () => `/imagini/${(await db.insert(imagini).values({ tip: 'image/jpeg', date, privata }).returning({ id: imagini.id }))[0]!.id}`
 }
 export const intreg = (t: string) => (/^\d{1,6}$/.test(t.replace(/\./g, '')) ? Number(t.replace(/\./g, '')) : null)

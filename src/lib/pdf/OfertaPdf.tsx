@@ -4,7 +4,9 @@ import { formatMoment, formatZi } from '@/lib/data'
 import { formatCantUm, formatCurs, formatProcent, formatSuma } from '@/lib/numere'
 import { calculeazaLinie, calculeazaOferta, seAduna, totalPachet } from '@/lib/oferta/calcul'
 import type { DocumentOferta } from '@/lib/oferta/document'
-import { pieseText } from '@/components/VedereOferta'
+import { doarCeDifera } from '@/components/Schimbari'
+import { diferente } from '@/lib/oferta/diferente'
+import { pieseText } from '@/lib/oferta/piese'
 import type { Semnatura } from '@/servicii/oferte'
 import './font'
 
@@ -22,23 +24,44 @@ const s = StyleSheet.create({
 })
 const L = { cant: 68, pret: 62, val: 74 }
 
+const FEL = { adaugat: 'Se adaugă', scos: 'Se scoate', schimbat: 'Se schimbă' }
+function ActPdf({ d, act }: { d: DocumentOferta; act: NonNullable<DocumentOferta['act']> }) {
+  const inainte = calculeazaOferta(act.inainte, { ...d, discountBp: act.discountInainteBp }).totalBani, dupa = calculeazaOferta(d.corp, d).totalBani
+  const semn = (n: number) => `${n > 0 ? '+' : ''}${formatSuma(n)}`
+  return (
+    <View style={{ marginBottom: 20 }}>
+      <Text style={[s.h2, { marginBottom: 5 }]}>Ce se schimbă față de comanda {act.comanda}</Text>
+      <View style={s.cap}><Text style={{ width: 70 }}>Schimbare</Text><Text style={{ flex: 1 }}>Descriere</Text><Text style={[s.dr, { width: L.val }]}>Diferență, {d.moneda}</Text></View>
+      {diferente(act.inainte, d.corp).map((y) => ({ ...y, ...doarCeDifera(y) })).map((x) => (
+        <View key={x.id} style={s.linie} wrap={false}><Text style={{ width: 70 }}>{FEL[x.fel]}</Text>
+          <View style={{ flex: 1, paddingRight: 10 }}><Text>{x.descriere}</Text>{x.fel === 'schimbat' && x.inainte.length ? <Text style={[s.stins, { fontSize: 8 }]}>înainte: {x.inainte.join(', ')}</Text> : null}<Text style={[s.stins, { fontSize: 8 }]}>{x.fel === 'schimbat' ? 'acum: ' : ''}{(x.fel === 'scos' ? x.inainte : x.dupa).join(', ')}</Text></View>
+          <Text style={[s.dr, { width: L.val }]}>{x.bani === null ? '' : semn(x.bani)}</Text></View>
+      ))}
+      {d.discountBp !== act.discountInainteBp ? <View style={s.linie}><Text>Discountul general devine {formatProcent(d.discountBp)}, în loc de {formatProcent(act.discountInainteBp)}.</Text></View> : null}
+      <Text style={[s.dr, { marginTop: 6 }]}>Total până acum {formatSuma(inainte)}, diferență cu TVA {semn(dupa - inainte)}</Text>
+      <Text style={[s.h2, { marginTop: 16 }]}>Comanda după schimbare</Text>
+    </View>
+  )
+}
+
 export function OfertaPdf({ d, semnatura, poze, proba }: { d: DocumentOferta; semnatura: Semnatura | null; poze: { nume: string; data: Buffer }[]; proba: boolean }) {
   const t = calculeazaOferta(d.corp, d)
   const total = (e: string, v: string, tare = false) => (
     <View style={[s.rand, { justifyContent: 'space-between', paddingVertical: tare ? 4 : 0.5 }, tare ? { borderTopWidth: 0.8, borderColor: '#0a0a0a', marginTop: 4, fontSize: 14, fontWeight: 500 } : {}]}><Text style={tare ? {} : s.stins}>{e}</Text><Text>{v}</Text></View>
   )
   return (
-    <Document title={`Oferta ${d.numar}`} author={d.firma.nume} language="ro">
+    <Document title={`${d.act ? 'Act adițional' : 'Oferta'} ${d.numar}`} author={d.firma.nume} language="ro">
       <Page size="A4" style={s.pagina}>
         <View style={[s.rand, { justifyContent: 'space-between', alignItems: 'center', paddingBottom: 14, borderBottomWidth: 0.8, borderColor: '#0a0a0a' }]}>
           <Image src={SIGLA} style={{ width: 126 }} />
-          <Text style={s.stins}>{proba ? 'Ciornă, netrimisă. ' : ''}Oferta {d.numar}{d.versiune > 1 ? `, versiunea ${d.versiune}` : ''}, {formatZi(d.data)}</Text>
+          <Text style={s.stins}>{proba ? 'Ciornă, netrimisă. ' : ''}{d.act ? 'Act adițional' : 'Oferta'} {d.numar}{d.versiune > 1 ? `, versiunea ${d.versiune}` : ''}, {formatZi(d.data)}</Text>
         </View>
         <View style={[s.rand, { gap: 28, marginTop: 16, marginBottom: 16 }]}>
           <View style={{ flex: 1.5 }}><Text style={s.titlu}>{d.titlu}</Text>{d.santier ? <Text style={[s.stins, { marginTop: 6 }]}>{d.santier}</Text> : null}</View>
           <View style={{ flex: 1 }}><Text style={s.stins}>Pentru</Text><Text style={{ fontWeight: 500 }}>{d.client.nume}</Text>{[d.client.cif && `CIF ${d.client.cif}`, d.client.contact, d.client.telefon, d.client.adresa].filter(Boolean).map((x, i) => <Text key={i}>{x}</Text>)}</View>
           <View style={{ flex: 0.9 }}><Text style={s.stins}>Întocmită de</Text><Text style={{ fontWeight: 500 }}>{d.agent.nume}</Text>{[d.agent.telefon, d.agent.email].filter(Boolean).map((x, i) => <Text key={i}>{x}</Text>)}</View>
         </View>
+        {d.act ? <ActPdf d={d} act={d.act} /> : null}
         {poze.length > 0 && <View style={[s.rand, { gap: 6, marginBottom: 13 }]}>{poze.map((p, i) => <View key={i} style={{ flex: 1 }}><Image src={{ data: p.data, format: 'jpg' }} style={{ height: 66, objectFit: 'cover' }} /><Text style={[s.stins, { fontSize: 8, marginTop: 3 }]}>{p.nume}</Text></View>)}</View>}
 
         {d.corp.pachete.map((p) => {
@@ -75,7 +98,7 @@ export function OfertaPdf({ d, semnatura, poze, proba }: { d: DocumentOferta; se
             <Text style={[s.dr, s.stins]}>Valabilă până la {formatZi(d.valabilaPana)}</Text>
           </View>
         </View>
-        {semnatura ? <View wrap={false} style={{ marginTop: 22, borderLeftWidth: 2, borderColor: '#c8102e', paddingLeft: 12 }}><Text>Acceptată și semnată online de {semnatura.nume}, {formatMoment(new Date(semnatura.la))}</Text><Image src={semnatura.imagine} style={{ width: 150, marginTop: 4 }} /></View> : null}
+        {semnatura ? <View wrap={false} style={{ marginTop: 22, borderLeftWidth: 2, borderColor: '#c8102e', paddingLeft: 12 }}><Text>{d.act ? 'Acceptat și semnat' : 'Acceptată și semnată'} online de {semnatura.nume}, {formatMoment(new Date(semnatura.la))}</Text><Image src={semnatura.imagine} style={{ width: 150, marginTop: 4 }} /></View> : null}
 
         <View fixed style={{ position: 'absolute', left: 40, right: 40, top: 800, borderTopWidth: 0.5, borderColor: '#d5cfc4', paddingTop: 5, flexDirection: 'row', justifyContent: 'space-between', fontSize: 7.5, lineHeight: 1.3, color: '#6b655c' }}>
           <Text style={{ width: 440 }}>{[d.firma.nume, d.firma.cif && `CIF ${d.firma.cif}`, d.firma.regCom, d.firma.adresa, d.firma.telefon, d.firma.banca, d.firma.iban].filter(Boolean).join(', ')}</Text>

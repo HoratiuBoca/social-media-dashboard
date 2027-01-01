@@ -11,6 +11,7 @@ import { poate } from '@/lib/drepturi'
 import { formatBani, formatCant, numara, parseMm } from '@/lib/numere'
 import { cereUtilizator } from '@/lib/sesiune'
 import { FELURI_PLACA, mpSutimi, suprafataMm2, valoareBani, type FelPlaca } from '@/lib/stoc'
+import { lucrareaOfertei } from '@/servicii/lucrari'
 import { incarcaOferta } from '@/servicii/oferte'
 import { inDrum, listaDepozite, listaStoc, piatraOfertei, type RandStoc } from '@/servicii/stoc'
 
@@ -23,7 +24,8 @@ export default async function Stoc({ searchParams }: { searchParams: Promise<Cau
   const s = await searchParams
   const coduri = s.coduri?.split(',').filter(Boolean).slice(0, 200)
   const oferta = s.oferta ? await sauNegasit(incarcaOferta(u, s.oferta)) : null
-  const nevoie = oferta ? await piatraOfertei(oferta) : []
+  const lucrare = oferta ? await lucrareaOfertei(oferta) : null
+  const nevoie = oferta ? await piatraOfertei({ id: oferta.id, corp: lucrare?.corp ?? oferta.corp }) : []
   const [lista, depozite, drum] = await Promise.all([
     listaStoc(u, {
       cauta: s.q, depozit: s.depozit, fel: FELURI_PLACA.includes(s.fel as FelPlaca) ? (s.fel as FelPlaca) : undefined, lungimeMm: parseMm(s.l ?? '') ?? undefined, latimeMm: parseMm(s.w ?? '') ?? undefined,
@@ -49,7 +51,7 @@ export default async function Stoc({ searchParams }: { searchParams: Promise<Cau
           {gestiune && <><Link href="/stoc/inventar" className="buton">Inventar</Link><Link href="/stoc/adauga" className="buton buton-rosu">Adaugă în stoc</Link></>}
         </div>}
       </div>
-      {oferta && <p className="mt-3 max-w-3xl text-stins">Pentru <Link href={`/oferte/${oferta.id}`} className="legatura text-text">{oferta.titlu}</Link>. Ce rezervi rămâne deoparte până la {formatZi(oferta.valabilaPana)}, iar dacă oferta e acceptată, până la tăiere.</p>}
+      {oferta && <p className="mt-3 max-w-3xl text-stins">Pentru <Link href={lucrare ? `/lucrari/${lucrare.id}` : `/oferte/${oferta.id}`} className="legatura text-text">{oferta.titlu}</Link>. {lucrare ? 'Ce rezervi rămâne deoparte până la tăiere.' : `Ce rezervi rămâne deoparte până la ${formatZi(oferta.valabilaPana)}, iar dacă oferta e acceptată, până la tăiere.`}</p>}
       {coduri && <p className="mt-3 flex flex-wrap items-baseline gap-x-6 gap-y-2"><Link href="/stoc" className="legatura">Vezi tot stocul</Link>{gestiune && <Link href="/stoc/adauga" className="legatura">Adaugă altele</Link>}</p>}
 
       {!oferta && !coduri && (

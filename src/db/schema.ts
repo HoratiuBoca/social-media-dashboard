@@ -1,9 +1,13 @@
+import { sql } from 'drizzle-orm'
 import { type AnyPgColumn, bigint, boolean, customType, date, index, integer, jsonb, pgTable, primaryKey, serial, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import type { Rol } from '@/lib/drepturi'
 import type { Moneda } from '@/lib/numere'
 import type { CorpOferta, Unitate } from '@/lib/oferta/tipuri'
 import type { ModPret } from '@/lib/pret'
 import type { FelPlaca } from '@/lib/stoc'
+import type { PachetLucru } from '@/lib/oferta/lucru'
+import type { FelSarcina, PasFlux } from '@/lib/program'
+import type { Loc } from '@/lib/traseu'
 import type { DocumentOferta } from '@/lib/oferta/document'
 
 const id = () => uuid('id').primaryKey().defaultRandom()
@@ -21,6 +25,8 @@ export const utilizatori = pgTable('utilizatori', {
   discountMaxBp: integer('discount_max_bp').notNull().default(500),
   incercariGresite: integer('incercari_gresite').notNull().default(0),
   blocatPana: moment('blocat_pana'),
+  /** Unde lucrează; gol înseamnă peste tot. */
+  depozitId: uuid('depozit_id').references((): AnyPgColumn => depozite.id),
 })
 
 export const sesiuni = pgTable('sesiuni', {
@@ -44,6 +50,7 @@ export const setari = pgTable('setari', {
   curs: integer('curs').notNull().default(50000),
   valabilitateZile: integer('valabilitate_zile').notNull().default(7),
   note: text('note').notNull().default(''),
+  avansBp: integer('avans_bp').notNull().default(5000),
 })
 
 export const niveluri = pgTable('niveluri', {
@@ -77,6 +84,8 @@ export const imagini = pgTable('imagini', {
   tip: text('tip').notNull(),
   date: octeti('date').notNull(),
   la: moment('la').notNull().defaultNow(),
+  /** Pozele de la clienți cer cont; cele ale plăcilor apar și pe ofertă. */
+  privata: boolean('privata').notNull().default(false),
 })
 
 export type FelProdus = 'material' | 'serviciu' | 'produs'
@@ -177,7 +186,10 @@ export const oferte = pgTable('oferte', {
   decisaLa: moment('decisa_la'),
   creataLa: moment('creata_la').notNull().defaultNow(),
   actualizataLa: moment('actualizata_la').notNull().defaultNow(),
-}, (t) => [index('oferte_stare').on(t.stare), index('oferte_client').on(t.clientId)])
+  /** Completat doar la actele adiționale: lucrarea pe care o schimbă și al câtelea act este. */
+  actPentru: uuid('act_pentru').references((): AnyPgColumn => lucrari.id),
+  actNr: integer('act_nr'),
+}, (t) => [index('oferte_stare').on(t.stare), index('oferte_client').on(t.clientId), uniqueIndex('oferte_act').on(t.actPentru, t.actNr)])
 
 export const oferteVersiuni = pgTable('oferte_versiuni', {
   id: id(),
@@ -209,6 +221,7 @@ export const depozite = pgTable('depozite', {
   id: id(),
   nume: text('nume').notNull().unique(),
   adresa: text('adresa').notNull().default(''),
+  loc: jsonb('loc').$type<Loc>(),
   activ: boolean('activ').notNull().default(true),
 })
 
@@ -348,3 +361,120 @@ export const inventareBucati = pgTable('inventare_bucati', {
   utilizatorId: uuid('utilizator_id').notNull().references(() => utilizatori.id),
   la: moment('la').notNull().defaultNow(),
 }, (t) => [primaryKey({ columns: [t.inventarId, t.placaId] })])
+
+/* ---------- Lucrări, program, montaj ---------- */
+
+export const STARI_LUCRARE = ['deschisa', 'terminata', 'anulata'] as const
+export type StareLucrare = (typeof STARI_LUCRARE)[number]
+
+export const lucrari = pgTable('lucrari', {
+  id: id(),
+  numar: text('numar').notNull().unique(),
+  /** Oferta semnată din care a pornit. */
+  ofertaId: uuid('oferta_id').notNull().unique().references((): AnyPgColumn => oferte.id),
+  /** Oferta sau ultimul act adițional semnat: conținutul în vigoare. */
+  ofertaCurentaId: uuid('oferta_curenta_id').notNull().references((): AnyPgColumn => oferte.id),
+  stare: text('stare').$type<StareLucrare>().notNull().default('deschisa'),
+  depozitId: uuid('depozit_id').references(() => depozite.id),
+  adresa: text('adresa').notNull().default(''),
+  contact: text('contact').notNull().default(''),
+  telefon: text('telefon').notNull().default(''),
+  loc: jsonb('loc').$type<Loc>(),
+  /** Pentru atelier și montaj. */
+  note: text('note').notNull().default(''),
+  avansBp: integer('avans_bp').notNull().default(0),
+  /** Linkul prin care clientul confirmă vizitele. */
+  cheie: text('cheie').notNull().unique(),
+  motivAnulare: text('motiv_anulare').notNull().default(''),
+  creataLa: moment('creata_la').notNull().defaultNow(),
+  incheiataLa: moment('incheiata_la'),
+}, (t) => [index('lucrari_stare').on(t.stare)])
+
+export const utilaje = pgTable('utilaje', {
+  id: id(),
+  nume: text('nume').notNull().unique(),
+  depozitId: uuid('depozit_id').references(() => depozite.id),
+  /** Cât duce într-o zi, în sutimi de mp; null când nu se măsoară așa. */
+  mpPeZi: integer('mp_pe_zi'),
+  activ: boolean('activ').notNull().default(true),
+})
+
+export const fluxuri = pgTable('fluxuri', {
+  id: id(),
+  nume: text('nume').notNull().unique(),
+  implicit: boolean('implicit').notNull().default(false),
+  activ: boolean('activ').notNull().default(true),
+  pasi: jsonb('pasi').$type<PasFlux[]>().notNull(),
+})
+
+export const zileBlocate = pgTable('zile_blocate', { zi: date('zi').primaryKey(), motiv: text('motiv').notNull().default('') })
+
+export const STARI_SARCINA = ['programata', 'inceputa', 'gata'] as const
+export type StareSarcina = (typeof STARI_SARCINA)[number]
+/** Ce a semnat clientul la predare, înghețat. */
+export type ProcesVerbal = { lucrare: string; titlu: string; client: string; adresa: string; continut: PachetLucru[]; observatii: string; nume: string; semnatura: string | null; motivFaraSemnatura: string; la: string; predatDe: string }
+
+export const sarcini = pgTable('sarcini', {
+  id: id(),
+  lucrareId: uuid('lucrare_id').notNull().references(() => lucrari.id, { onDelete: 'cascade' }),
+  ordine: integer('ordine').notNull(),
+  nume: text('nume').notNull(),
+  fel: text('fel').$type<FelSarcina>().notNull(),
+  stare: text('stare').$type<StareSarcina>().notNull().default('programata'),
+  dela: date('dela').notNull(),
+  panaLa: date('pana_la').notNull(),
+  /** Zile lucrătoare cât ține și cât se așteaptă după ea; din ele se reface programul. */
+  zile: integer('zile').notNull().default(1),
+  pauza: integer('pauza').notNull().default(0),
+  ora: text('ora').notNull().default(''),
+  oraPana: text('ora_pana').notNull().default(''),
+  utilajId: uuid('utilaj_id').references(() => utilaje.id),
+  mp: integer('mp').notNull().default(0),
+  note: text('note').notNull().default(''),
+  confirmare: text('confirmare').$type<'' | 'confirmata' | 'alta_zi'>().notNull().default(''),
+  confirmareMesaj: text('confirmare_mesaj').notNull().default(''),
+  bifate: jsonb('bifate').$type<string[]>().notNull().default([]),
+  terminataLa: moment('terminata_la'),
+  terminataDe: uuid('terminata_de').references(() => utilizatori.id),
+  procesVerbal: jsonb('proces_verbal').$type<ProcesVerbal>(),
+}, (t) => [index('sarcini_lucrare').on(t.lucrareId), index('sarcini_zile').on(t.dela, t.panaLa)])
+
+export const sarciniOameni = pgTable('sarcini_oameni', {
+  sarcinaId: uuid('sarcina_id').notNull().references(() => sarcini.id, { onDelete: 'cascade' }),
+  utilizatorId: uuid('utilizator_id').notNull().references(() => utilizatori.id),
+}, (t) => [primaryKey({ columns: [t.sarcinaId, t.utilizatorId] }), index('sarcini_oameni_om').on(t.utilizatorId)])
+
+export const pontaje = pgTable('pontaje', {
+  id: id(),
+  sarcinaId: uuid('sarcina_id').notNull().references(() => sarcini.id, { onDelete: 'cascade' }),
+  utilizatorId: uuid('utilizator_id').notNull().references(() => utilizatori.id),
+  inceputLa: moment('inceput_la').notNull().defaultNow(),
+  sfarsitLa: moment('sfarsit_la'),
+}, (t) => [index('pontaje_sarcina').on(t.sarcinaId), uniqueIndex('pontaje_unul').on(t.utilizatorId).where(sql`sfarsit_la is null`)])
+
+export const lucrariPoze = pgTable('lucrari_poze', {
+  id: id(),
+  lucrareId: uuid('lucrare_id').notNull().references(() => lucrari.id, { onDelete: 'cascade' }),
+  sarcinaId: uuid('sarcina_id').references(() => sarcini.id, { onDelete: 'set null' }),
+  imagine: text('imagine').notNull(),
+  nota: text('nota').notNull().default(''),
+  utilizatorId: uuid('utilizator_id').notNull().references(() => utilizatori.id),
+  la: moment('la').notNull().defaultNow(),
+}, (t) => [index('lucrari_poze_lucrare').on(t.lucrareId)])
+
+export const MODURI_PLATA = ['numerar', 'card', 'transfer'] as const
+export type ModPlata = (typeof MODURI_PLATA)[number]
+
+/** Bani notați pe lucrare. Nu sunt documente fiscale; o încasare greșită se anulează, nu se șterge. */
+export const incasari = pgTable('incasari', {
+  id: id(),
+  lucrareId: uuid('lucrare_id').notNull().references(() => lucrari.id),
+  data: date('data').notNull(),
+  bani: bani('bani').notNull(),
+  moneda: text('moneda').$type<Moneda>().notNull(),
+  mod: text('mod').$type<ModPlata>().notNull(),
+  document: text('document').notNull().default(''),
+  utilizatorId: uuid('utilizator_id').notNull().references(() => utilizatori.id),
+  la: moment('la').notNull().defaultNow(),
+  anulataLa: moment('anulata_la'),
+}, (t) => [index('incasari_lucrare').on(t.lucrareId)])

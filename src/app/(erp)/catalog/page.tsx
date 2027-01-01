@@ -2,12 +2,12 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { poate } from '@/lib/drepturi'
 import { formatSuma } from '@/lib/numere'
-import { cereUtilizator } from '@/lib/sesiune'
+import { cerePagina } from '@/lib/sesiune'
 import { listaProduse } from '@/servicii/catalog'
 
 export const metadata: Metadata = { title: 'Catalog' }
 export default async function Catalog({ searchParams }: { searchParams: Promise<{ categorie?: string }> }) {
-  const u = await cereUtilizator()
+  const u = await cerePagina('vanzari', 'stoc')
   const { categorie } = await searchParams
   const toate = await listaProduse()
   const materiale = toate.filter((p) => p.fel === 'material')

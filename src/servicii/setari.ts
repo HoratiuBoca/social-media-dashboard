@@ -11,7 +11,7 @@ const t = (max: number) => z.string().trim().max(max)
 export const DateSetari = z.object({
   firma: t(160).min(1, 'Scrie numele firmei.'), cif: t(20), regCom: t(30), adresa: t(240), telefon: t(40), email: t(160), banca: t(80), iban: t(40),
   cotaTvaBp: z.number().int().min(0).max(5000), curs: z.number().int().min(10_000).max(200_000),
-  valabilitateZile: z.number().int().min(1).max(365), note: t(4000),
+  valabilitateZile: z.number().int().min(1).max(365), note: t(4000), avansBp: z.number().int().min(0).max(10_000),
 })
 export async function salveazaSetari(u: Utilizator, intrare: z.input<typeof DateSetari>) {
   cere(u, 'setari')
@@ -23,13 +23,13 @@ export async function salveazaSetari(u: Utilizator, intrare: z.input<typeof Date
 
 export async function listaUtilizatori(u: Utilizator) {
   cere(u, 'setari')
-  return db.select({ id: utilizatori.id, nume: utilizatori.nume, email: utilizatori.email, telefon: utilizatori.telefon, rol: utilizatori.rol, activ: utilizatori.activ, discountMaxBp: utilizatori.discountMaxBp })
+  return db.select({ id: utilizatori.id, nume: utilizatori.nume, email: utilizatori.email, telefon: utilizatori.telefon, rol: utilizatori.rol, activ: utilizatori.activ, discountMaxBp: utilizatori.discountMaxBp, depozitId: utilizatori.depozitId })
     .from(utilizatori).orderBy(asc(utilizatori.nume))
 }
 
 export const DateUtilizator = z.object({
   nume: t(120).min(1, 'Scrie numele.'), email: z.email('Adresa de email nu este corectă.').transform((e) => e.toLowerCase()), telefon: t(40),
-  rol: z.enum(ROLURI), activ: z.boolean(), discountMaxBp: z.number().int().min(0).max(10_000), parola: z.string().max(200),
+  rol: z.enum(ROLURI), activ: z.boolean(), discountMaxBp: z.number().int().min(0).max(10_000), depozitId: z.uuid().nullable().default(null), parola: z.string().max(200),
 })
 export async function salveazaUtilizator(u: Utilizator, id: string | null, intrare: z.input<typeof DateUtilizator>) {
   cere(u, 'setari')

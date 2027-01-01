@@ -204,6 +204,7 @@ test('pe telefon nimic nu iese din ecran și meniul merge', async ({ browser }) 
 
 test('tema luminoasă se ține minte', async ({ page }) => {
   await intra(page, 'ana')
+  await page.getByText('Ana Demo').first().click()
   await page.getByRole('button', { name: 'Schimbă tema' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-tema', 'luminos')
   await page.waitForLoadState('networkidle')

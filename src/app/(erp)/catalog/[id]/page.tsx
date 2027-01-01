@@ -7,7 +7,7 @@ import { Formular } from '@/components/Formular'
 import { formatMoment, formatZi } from '@/lib/data'
 import { poate } from '@/lib/drepturi'
 import { formatBani, formatCant, mmInCm, scrieSutimi } from '@/lib/numere'
-import { cereUtilizator } from '@/lib/sesiune'
+import { cerePagina } from '@/lib/sesiune'
 import { fisaProdus, listaProduse } from '@/servicii/catalog'
 import { listaNiveluri } from '@/servicii/clienti'
 import { numeVarianta } from '@/servicii/oferte'
@@ -42,7 +42,7 @@ function FormVarianta({ produsId, unitate, v, niveluri }: { produsId: string; un
 }
 
 export default async function Produs({ params }: { params: Promise<{ id: string }> }) {
-  const u = await cereUtilizator()
+  const u = await cerePagina('vanzari', 'stoc')
   const { id } = await params
   const editeaza = poate(u.rol, 'catalog')
   const [{ produs: p, variante, istoric }, niveluri, toate] = await Promise.all([sauNegasit(fisaProdus(u, id)), listaNiveluri(), editeaza ? listaProduse() : []])

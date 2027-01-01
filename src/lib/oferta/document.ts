@@ -21,6 +21,8 @@ export type DocumentOferta = {
   corp: CorpOferta
   /** Poza plăcii pentru fiecare variantă de material din ofertă. */
   poze: Record<string, string>
+  /** Doar la actele adiționale: comanda față de care se vede schimbarea. */
+  act?: { nr: number; comanda: string; inainte: CorpOferta; discountInainteBp: number }
 }
 
 /** Scoate costurile și prețurile de listă, care nu au ce căuta la client sau la vânzător. */
