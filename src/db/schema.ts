@@ -1,4 +1,4 @@
-import { bigint, boolean, date, index, integer, jsonb, pgTable, primaryKey, serial, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
+import { bigint, boolean, customType, date, index, integer, jsonb, pgTable, primaryKey, serial, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import type { Rol } from '@/lib/drepturi'
 import type { Moneda } from '@/lib/numere'
 import type { CorpOferta, Unitate } from '@/lib/oferta/tipuri'
@@ -68,6 +68,15 @@ export const clienti = pgTable('clienti', {
   note: text('note').notNull().default(''),
   creatLa: moment('creat_la').notNull().defaultNow(),
 }, (t) => [index('clienti_nume').on(t.nume)])
+
+const octeti = customType<{ data: Buffer }>({ dataType: () => 'bytea' })
+
+export const imagini = pgTable('imagini', {
+  id: id(),
+  tip: text('tip').notNull(),
+  date: octeti('date').notNull(),
+  la: moment('la').notNull().defaultNow(),
+})
 
 export type FelProdus = 'material' | 'serviciu' | 'produs'
 

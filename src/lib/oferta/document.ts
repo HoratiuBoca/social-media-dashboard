@@ -19,6 +19,8 @@ export type DocumentOferta = {
   discountBp: number
   note: string
   corp: CorpOferta
+  /** Poza plăcii pentru fiecare variantă de material din ofertă. */
+  poze: Record<string, string>
 }
 
 /** Scoate costurile și prețurile de listă, care nu au ce căuta la client sau la vânzător. */

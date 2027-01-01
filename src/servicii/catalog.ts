@@ -101,3 +101,9 @@ export async function salveazaVarianta(u: Utilizator, produsId: string, id: stri
     }
   })
 }
+
+export async function toateVariantele() {
+  const r = await db.select({ id: variante.id, produs: produse.nume, grosimeMm: variante.grosimeMm, finisaj: variante.finisaj }).from(variante)
+    .innerJoin(produse, eq(produse.id, variante.produsId)).where(and(eq(variante.activ, true), eq(produse.activ, true))).orderBy(asc(produse.nume), asc(variante.grosimeMm))
+  return r.map((v) => ({ id: v.id, nume: numeVarianta(v.produs, v) }))
+}

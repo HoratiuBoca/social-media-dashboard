@@ -8,7 +8,7 @@ import type { Utilizator } from './comun'
 export async function bazaDeProba() {
   if (!process.env.DATABASE_URL?.endsWith('_test')) throw new Error('Testele rulează doar pe o bază „_test”.')
   await migrate(db, { migrationsFolder: './drizzle' })
-  await db.execute(q`truncate utilizatori, setari, niveluri, clienti, produse, cereri, oferte, contoare, jurnal restart identity cascade`)
+  await db.execute(q`truncate utilizatori, setari, niveluri, clienti, produse, cereri, oferte, contoare, jurnal, imagini restart identity cascade`)
   await db.insert(setari).values({ id: 1, firma: 'Atelier Probă SRL', cif: 'RO12345678', curs: 50000 })
   const u = async (nume: string, rol: Utilizator['rol'], discountMaxBp = 500) =>
     (await db.insert(utilizatori).values({ nume, email: `${nume.toLowerCase()}@exemplu.ro`, parola: '-', rol, discountMaxBp }).returning())[0]! as Utilizator

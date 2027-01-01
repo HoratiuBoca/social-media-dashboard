@@ -46,6 +46,8 @@ const doua = new Intl.NumberFormat('ro-RO', { minimumFractionDigits: 2, maximumF
 export const formatSuma = (bani: number) => doua.format(bani / 100).replace('\u2212', '-')
 export const formatBani = (bani: number, moneda: Moneda) => `${formatSuma(bani)} ${moneda}`
 export const formatCant = (sutimi: number) => doua.format(sutimi / 100)
+/** Bucățile întregi se scriu fără zecimale: „1 buc”, dar „5,69 mp”. */
+export const formatCantUm = (sutimi: number, um: string) => `${um === 'BUC' && sutimi % 100 === 0 ? sutimi / 100 : formatCant(sutimi)} ${um.toLowerCase()}`
 /** Pentru câmpuri: fără separator de mii și fără zecimale inutile. */
 export const scrieSutimi = (n: number) => (n % 100 === 0 ? String(n / 100) : (n / 100).toFixed(2).replace('.', ','))
 export const formatProcent = (bp: number) => `${String(bp / 100).replace('.', ',')}%`

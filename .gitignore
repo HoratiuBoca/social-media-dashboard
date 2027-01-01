@@ -6,3 +6,6 @@ node_modules
 next-env.d.ts
 test-results
 playwright-report
+
+# Materiale și poze reale: nu intră în codul public
+date-locale

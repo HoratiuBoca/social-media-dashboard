@@ -45,6 +45,13 @@ CREATE TABLE "contoare" (
 	"ultimul" integer NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE "imagini" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"tip" text NOT NULL,
+	"date" "bytea" NOT NULL,
+	"la" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE "jurnal" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"utilizator_id" uuid,

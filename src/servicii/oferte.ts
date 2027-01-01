@@ -7,7 +7,7 @@ import {
 import { adaugaZile, azi } from '@/lib/data'
 import { poate } from '@/lib/drepturi'
 import { convertesteBani, rotunjesteImpartire as impart, type Moneda } from '@/lib/numere'
-import { calculeazaLinie, calculeazaOferta, reducereEfectivaBp, seAduna } from '@/lib/oferta/calcul'
+import { calculeazaLinie, calculeazaOferta, mlMuchii, reducereEfectivaBp, seAduna } from '@/lib/oferta/calcul'
 import { faraCosturi, type DocumentOferta } from '@/lib/oferta/document'
 import { CorpOferta, type Linie, type Unitate } from '@/lib/oferta/tipuri'
 import { rezolvaPret, type SursaPret } from '@/lib/pret'
@@ -185,10 +185,15 @@ export async function schimbaConditii(
 
 /* ---------- Document, trimitere, decizie ---------- */
 
+const varianteDin = (corp: CorpOferta) =>
+  [...new Set(corp.pachete.flatMap((p) => p.linii.flatMap((l) => [l.variantaId, l.muchie?.variantaId])).filter((x): x is string => !!x))]
+
 async function construiesteDocument(d: Db, o: RandOferta): Promise<DocumentOferta> {
-  const [[s], [c], [a]] = await Promise.all([
+  const ids = varianteDin(o.corp)
+  const [[s], [c], [a], poze] = await Promise.all([
     d.select().from(setari), d.select().from(clienti).where(eq(clienti.id, o.clientId)),
     d.select().from(utilizatori).where(eq(utilizatori.id, o.responsabilId)),
+    ids.length ? d.select({ id: variante.id, url: produse.imagine }).from(variante).innerJoin(produse, eq(produse.id, variante.produsId)).where(inArray(variante.id, ids)) : [],
   ])
   return {
     firma: { nume: s!.firma, cif: s!.cif, regCom: s!.regCom, adresa: s!.adresa, telefon: s!.telefon, email: s!.email, banca: s!.banca, iban: s!.iban },
@@ -199,15 +204,15 @@ async function construiesteDocument(d: Db, o: RandOferta): Promise<DocumentOfert
     agent: { nume: a!.nume, telefon: a!.telefon, email: a!.email },
     numar: o.numar, versiune: o.versiune, titlu: o.titlu, santier: o.santier, data: azi(), valabilaPana: o.valabilaPana,
     moneda: o.moneda, curs: o.curs, cotaTvaBp: o.cotaTvaBp, preturiCuTva: o.preturiCuTva, discountBp: o.discountBp, note: o.note,
-    corp: faraCosturi(o.corp),
+    corp: faraCosturi(o.corp), poze: Object.fromEntries(poze.filter((p) => p.url).map((p) => [p.id, p.url])),
   }
 }
 
 /** Ciorna se citește pe loc; o versiune trimisă vine exact cum a plecat. */
-export async function documentIntern(u: Utilizator, id: string, versiune?: number): Promise<{ document: DocumentOferta; semnatura: Semnatura | null }> {
+export async function documentIntern(u: Utilizator, id: string, versiune?: number): Promise<{ document: DocumentOferta; semnatura: Semnatura | null; proba?: boolean }> {
   const o = await gaseste(db, u, id)
   const nr = versiune ?? (o.stare === 'ciorna' || o.stare === 'aprobare' ? null : o.versiune)
-  if (nr === null) return { document: await construiesteDocument(db, o), semnatura: null }
+  if (nr === null) return { document: await construiesteDocument(db, o), semnatura: null, proba: true }
   const [v] = await db.select().from(oferteVersiuni).where(and(eq(oferteVersiuni.ofertaId, id), eq(oferteVersiuni.versiune, nr)))
   if (!v) throw negasit('Versiunea cerută nu există.')
   return { document: v.document, semnatura: semnaturaDin(v) }
@@ -226,6 +231,8 @@ export async function trimiteOferta(u: Utilizator, id: string): Promise<'trimisa
     const linii = o.corp.pachete.flatMap((p) => p.linii)
     if (!linii.length) throw new Eroare('Oferta nu are nicio linie. Adaugă măcar un material sau un serviciu.')
     if (linii.some((l) => !l.descriere.trim())) throw new Eroare('O linie nu are descriere. Completeaz-o înainte de trimitere.')
+    const faraFinisaj = linii.find((l) => l.fel === 'piese' && !l.muchie && mlMuchii(l) > 0)
+    if (faraFinisaj) throw new Eroare(`La „${faraFinisaj.descriere}” ai muchii marcate fără finisaj. Alege finisajul sau scoate marcajul.`)
     if (o.valabilaPana < azi()) throw new Eroare('Data de valabilitate a trecut. Alege una nouă.')
     if (!aproba && reducereEfectivaBp(o.corp, o.discountBp) > u.discountMaxBp) {
       await tx.update(oferte).set({ stare: 'aprobare', rev: o.rev + 1 }).where(eq(oferte.id, id))
@@ -309,7 +316,7 @@ export async function fisierSaga(u: Utilizator, id: string) {
   const o = await gaseste(db, u, id)
   if (o.stare !== 'acceptata') throw new Eroare('Fișierul pentru Saga se face doar dintr-o ofertă acceptată.')
   const [[s], [c]] = await Promise.all([db.select().from(setari), db.select().from(clienti).where(eq(clienti.id, o.clientId))])
-  const ids = [...new Set(o.corp.pachete.flatMap((p) => p.linii.flatMap((l) => [l.variantaId, l.muchie?.variantaId])).filter((x): x is string => !!x))]
+  const ids = varianteDin(o.corp)
   const coduri = new Map(ids.length ? (await db.select({ id: variante.id, cod: variante.codSaga }).from(variante).where(inArray(variante.id, ids))).map((v) => [v.id, v.cod]) : [])
   const t = calculeazaOferta(o.corp, o)
   const net = (bani: number) => (o.preturiCuTva ? bani - impart(bani, o.cotaTvaBp, 10_000 + o.cotaTvaBp) : bani)
