@@ -24,7 +24,7 @@ npm run db:seed           # opțional: firme, persoane și prețuri inventate
 npm run dev
 ```
 
-Datele demonstrative au utilizatorii `mara@exemplu.ro` (administrator), `ana@exemplu.ro` și `dan@exemplu.ro` (vânzători), parola `demo-marmorex`. Nu le pune pe un server real.
+Datele demonstrative au utilizatorii `mara@exemplu.ro` (administrator), `ana@exemplu.ro` și `dan@exemplu.ro` (vânzători), parola `demo-marmorex`. Pe un server se încarcă doar cu `DATE_DEMO=da` și o `PAROLA_DEMO` proprie, de cel puțin 12 caractere.
 
 Pe un server real, pune `ADMIN_EMAIL` și `ADMIN_PAROLA` (cel puțin 10 caractere) înainte de `npm run db:migrate`. Pe o bază goală se creează primul administrator.
 

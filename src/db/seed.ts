@@ -10,8 +10,10 @@ import { linieNoua, pachetNou, piesaNoua, type Linie, type Pachet, type Unitate 
 import { creeazaOferta, incarcaOferta, refuzaOferta, salveazaOferta, semneazaOferta, trimiteOferta } from '@/servicii/oferte'
 import type { Utilizator } from '@/servicii/comun'
 
-if (process.env.NODE_ENV === 'production' && process.env.DATE_DEMO !== 'da') {
-  console.error('Datele demonstrative au o parolă cunoscută. Nu le pune pe un server real.')
+const PAROLA_STIUTA = 'demo-marmorex'
+const parolaDemo = process.env.PAROLA_DEMO || PAROLA_STIUTA
+if (process.env.NODE_ENV === 'production' && (process.env.DATE_DEMO !== 'da' || parolaDemo === PAROLA_STIUTA || parolaDemo.length < 12)) {
+  console.error('Pe un server, datele demonstrative cer DATE_DEMO=da și o PAROLA_DEMO proprie, de cel puțin 12 caractere.')
   process.exit(1)
 }
 if ((await db.select({ id: setari.id }).from(setari)).length) {
@@ -19,6 +21,23 @@ if ((await db.select({ id: setari.id }).from(setari)).length) {
   await sql.end()
   process.exit(0)
 }
+
+/**
+ * Materiale și poze reale. Nu stau în cod: vin din `date-locale/` pe calculator, sau din MATERIALE_DEMO (același JSON)
+ * și POZE_DEMO (adresa dosarului cu poze) pe server. Fără ele rămân cele inventate.
+ */
+type Local = { inlocuiri: Record<string, { nume: string; categorie: string; poza: string }>; extra: { nume: string; categorie: string; pret: number; poza: string }[] }
+const faraLocale = process.env.FARA_DATE_LOCALE === 'da'
+const dinFisier = !faraLocale && existsSync('date-locale/materiale.json')
+const local: Local = dinFisier ? JSON.parse(readFileSync('date-locale/materiale.json', 'utf8'))
+  : !faraLocale && process.env.MATERIALE_DEMO && process.env.POZE_DEMO ? JSON.parse(process.env.MATERIALE_DEMO) : { inlocuiri: {}, extra: [] }
+// Pozele se aduc înainte de prima scriere, ca o poză lipsă să nu lase baza pe jumătate.
+const pozeReale = new Map(await Promise.all([...Object.values(local.inlocuiri), ...local.extra].map(async ({ poza: f }) => {
+  if (dinFisier) return [f, readFileSync(`date-locale/poze/${f}`)] as const
+  const r = await fetch(new URL(f, process.env.POZE_DEMO), { signal: AbortSignal.timeout(20_000) })
+  if (!r.ok) throw new Error(`Poza ${f} nu se poate descărca (${r.status}).`)
+  return [f, Buffer.from(await r.arrayBuffer())] as const
+})))
 
 const zi = azi()
 const inUrma = (n: number) => new Date(Date.now() - n * 86_400_000)
@@ -30,7 +49,7 @@ await db.insert(setari).values({
   note: 'Prețurile nu includ adezivul și materialele de montaj.\nCantitățile finale se confirmă după măsurătoare.\nAvans 50% la comandă, restul înainte de montaj.',
 })
 
-const parola = await ascundeParola('demo-marmorex')
+const parola = await ascundeParola(parolaDemo)
 const [admin, ana, dan] = (await db.insert(utilizatori).values([
   { nume: 'Mara Demo', email: 'mara@exemplu.ro', telefon: '0700 000 001', rol: 'admin', parola, discountMaxBp: 10000 },
   { nume: 'Ana Demo', email: 'ana@exemplu.ro', telefon: '0700 000 002', rol: 'vanzator', parola, discountMaxBp: 500 },
@@ -41,12 +60,9 @@ const [standard, arhitect, constructor] = (await db.insert(niveluri).values([
   { nume: 'Standard', implicit: true }, { nume: 'Arhitect' }, { nume: 'Constructor' },
 ]).returning()) as unknown as [{ id: string }, { id: string }, { id: string }]
 
-/** Materiale și poze reale, doar pe calculatorul local (`date-locale/`); fără ele rămân cele inventate. */
-type Local = { inlocuiri: Record<string, { nume: string; categorie: string; poza: string }>; extra: { nume: string; categorie: string; pret: number; poza: string }[] }
-const local: Local = process.env.FARA_DATE_LOCALE !== 'da' && existsSync('date-locale/materiale.json') ? JSON.parse(readFileSync('date-locale/materiale.json', 'utf8')) : { inlocuiri: {}, extra: [] }
 const real = (t: string) => Object.entries(local.inlocuiri).reduce((a, [k, v]) => a.replaceAll(k, v.nume), t)
-async function poza(fisier: string) {
-  const [i] = await db.insert(imagini).values({ tip: 'image/jpeg', date: await pregatesteImagine(readFileSync(fisier)) }).returning({ id: imagini.id })
+async function poza(continut: Buffer) {
+  const [i] = await db.insert(imagini).values({ tip: 'image/jpeg', date: await pregatesteImagine(continut) }).returning({ id: imagini.id })
   return `/imagini/${i!.id}`
 }
 
@@ -55,9 +71,9 @@ const semnaturaDemo = async () => `data:image/png;base64,${(await sharp(Buffer.f
 type V = [grosimeMm: number | null, finisaj: string, cost: number, pret: number]
 const ids = new Map<string, string>()
 let cod = 1
-async function produs(nume: string, fel: 'material' | 'serviciu' | 'produs', categorie: string, unitate: Unitate, imagine: string, vs: V[]) {
+async function produs(nume: string, fel: 'material' | 'serviciu' | 'produs', categorie: string, unitate: Unitate, imagine: string | Buffer, vs: V[]) {
   const l = local.inlocuiri[nume]
-  const [p] = await db.insert(produse).values({ nume: l?.nume ?? nume, fel, categorie: l?.categorie ?? categorie, unitate, imagine: l ? await poza(`date-locale/poze/${l.poza}`) : imagine && (await poza(imagine)) }).returning()
+  const [p] = await db.insert(produse).values({ nume: l?.nume ?? nume, fel, categorie: l?.categorie ?? categorie, unitate, imagine: l ? await poza(pozeReale.get(l.poza)!) : imagine && (await poza(typeof imagine === 'string' ? readFileSync(imagine) : imagine)) }).returning()
   for (const [grosimeMm, finisaj, cost, pret] of vs) {
     const [v] = await db.insert(variante).values({ produsId: p!.id, grosimeMm, finisaj, codSaga: String(cod++).padStart(5, '0'), costBani: cost * 100 }).returning()
     await db.insert(preturi).values([[standard.id, 1], [arhitect.id, 0.92], [constructor.id, 0.85]].map(([nivelId, k]) => ({
@@ -77,7 +93,7 @@ await m('Cuarț Apuseni', 'Quartz compozit', 'cuart-apuseni', [[20, 'lustruit', 
 await m('Noapte de Criș', 'Quartz compozit', 'noapte-de-cris', [[20, 'mat', 495, 890]])
 await m('Travertin Someș', 'Travertin', 'travertin-somes', [[20, 'șlefuit', 260, 470], [30, 'periat', 340, 610]])
 await m('Onix Retezat', 'Onix', 'onix-retezat', [[20, 'lustruit', 1450, 2600]])
-for (const e of local.extra) await produs(e.nume, 'material', e.categorie, 'MP', `date-locale/poze/${e.poza}`, [[20, 'lustruit', Math.round(e.pret * 0.55), e.pret]])
+for (const e of local.extra) await produs(e.nume, 'material', e.categorie, 'MP', pozeReale.get(e.poza)!, [[20, 'lustruit', Math.round(e.pret * 0.55), e.pret]])
 const s = (nume: string, categorie: string, unitate: Unitate, cost: number, pret: number) => produs(nume, 'serviciu', categorie, unitate, '', [[null, '', cost, pret]])
 await s('Finisare muchie dreaptă', 'Prelucrare', 'ML', 14, 35)
 await s('Finisare muchie semirotundă', 'Prelucrare', 'ML', 24, 60)
@@ -187,5 +203,5 @@ await cerere(ana, 'Lia Model', 'Glafuri exterioare', 'Telefon', 1500, null, { st
 await db.insert(cereriNote).values({ cerereId: c2, utilizatorId: ana.id, text: 'Trimite schița scării până miercuri. Întreabă și de bandă antiderapantă.', la: inUrma(3) })
 await db.update(oferte).set({ titlu: 'Scară interioară și pervaze' }).where(eq(oferte.id, scara))
 
-console.log(`Gata. Intră cu ${admin.email}, ${ana.email} sau ${dan.email}, parola demo-marmorex.`)
+console.log(`Gata. Intră cu ${admin.email}, ${ana.email} sau ${dan.email}, ${parolaDemo === PAROLA_STIUTA ? `parola ${PAROLA_STIUTA}` : 'cu parola din PAROLA_DEMO'}.`)
 await sql.end()
