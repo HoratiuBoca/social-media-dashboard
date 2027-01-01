@@ -13,7 +13,7 @@ Font.register({ family: 'Outfit', fonts: [400, 500, 600].map((g) => ({ src: font
 Font.registerHyphenationCallback((c) => [c])
 
 const s = StyleSheet.create({
-  pagina: { fontFamily: 'Outfit', fontSize: 9, lineHeight: 1.45, color: '#0a0a0a', paddingTop: 30, paddingBottom: 48, paddingHorizontal: 40 },
+  pagina: { fontFamily: 'Outfit', fontSize: 9, lineHeight: 1.45, color: '#0a0a0a', paddingTop: 30, paddingBottom: 46, paddingHorizontal: 40 },
   stins: { color: '#6b655c' },
   rand: { flexDirection: 'row' },
   cap: { flexDirection: 'row', borderBottomWidth: 0.8, borderColor: '#0a0a0a', paddingBottom: 3, color: '#6b655c', fontSize: 8 },
@@ -27,7 +27,7 @@ const L = { cant: 68, pret: 62, val: 74 }
 export function OfertaPdf({ d, semnatura, poze, proba }: { d: DocumentOferta; semnatura: Semnatura | null; poze: { nume: string; data: Buffer }[]; proba: boolean }) {
   const t = calculeazaOferta(d.corp, d)
   const total = (e: string, v: string, tare = false) => (
-    <View style={[s.rand, { justifyContent: 'space-between', paddingVertical: tare ? 5 : 2 }, tare ? { borderTopWidth: 0.8, borderColor: '#0a0a0a', marginTop: 4, fontSize: 14, fontWeight: 500 } : {}]}><Text style={tare ? {} : s.stins}>{e}</Text><Text>{v}</Text></View>
+    <View style={[s.rand, { justifyContent: 'space-between', paddingVertical: tare ? 4 : 0.5 }, tare ? { borderTopWidth: 0.8, borderColor: '#0a0a0a', marginTop: 4, fontSize: 14, fontWeight: 500 } : {}]}><Text style={tare ? {} : s.stins}>{e}</Text><Text>{v}</Text></View>
   )
   return (
     <Document title={`Oferta ${d.numar}`} author={d.firma.nume} language="ro">
@@ -41,7 +41,7 @@ export function OfertaPdf({ d, semnatura, poze, proba }: { d: DocumentOferta; se
           <View style={{ flex: 1 }}><Text style={s.stins}>Pentru</Text><Text style={{ fontWeight: 500 }}>{d.client.nume}</Text>{[d.client.cif && `CIF ${d.client.cif}`, d.client.contact, d.client.telefon, d.client.adresa].filter(Boolean).map((x, i) => <Text key={i}>{x}</Text>)}</View>
           <View style={{ flex: 0.9 }}><Text style={s.stins}>Întocmită de</Text><Text style={{ fontWeight: 500 }}>{d.agent.nume}</Text>{[d.agent.telefon, d.agent.email].filter(Boolean).map((x, i) => <Text key={i}>{x}</Text>)}</View>
         </View>
-        {poze.length > 0 && <View style={[s.rand, { gap: 6, marginBottom: 15 }]}>{poze.map((p, i) => <View key={i} style={{ flex: 1 }}><Image src={{ data: p.data, format: 'jpg' }} style={{ height: 78, objectFit: 'cover' }} /><Text style={[s.stins, { fontSize: 8, marginTop: 3 }]}>{p.nume}</Text></View>)}</View>}
+        {poze.length > 0 && <View style={[s.rand, { gap: 6, marginBottom: 13 }]}>{poze.map((p, i) => <View key={i} style={{ flex: 1 }}><Image src={{ data: p.data, format: 'jpg' }} style={{ height: 66, objectFit: 'cover' }} /><Text style={[s.stins, { fontSize: 8, marginTop: 3 }]}>{p.nume}</Text></View>)}</View>}
 
         {d.corp.pachete.map((p) => {
           const unu = totalPachet(p).valoareBani
@@ -69,7 +69,7 @@ export function OfertaPdf({ d, semnatura, poze, proba }: { d: DocumentOferta; se
           )
         })}
 
-        <View style={[s.rand, { gap: 34, marginTop: 4 }]} wrap={false}>
+        <View style={[s.rand, { gap: 34 }]} wrap={false}>
           <View style={{ flex: 1 }}><Text style={s.stins}>{d.note}{d.moneda === 'EUR' ? `\nCurs de referință: 1 EUR = ${formatCurs(d.curs)} RON.` : ''}{d.preturiCuTva ? '\nPrețurile pe linii includ TVA.' : ''}</Text></View>
           <View style={{ width: 218 }}>
             {t.discountBani > 0 ? <>{total('Subtotal', formatSuma(t.subtotalBani))}{total(`Discount ${formatProcent(d.discountBp)}`, `-${formatSuma(t.discountBani)}`)}</> : null}
@@ -79,9 +79,9 @@ export function OfertaPdf({ d, semnatura, poze, proba }: { d: DocumentOferta; se
         </View>
         {semnatura ? <View wrap={false} style={{ marginTop: 22, borderLeftWidth: 2, borderColor: '#c8102e', paddingLeft: 12 }}><Text>Acceptată și semnată online de {semnatura.nume}, {formatMoment(new Date(semnatura.la))}</Text><Image src={semnatura.imagine} style={{ width: 150, marginTop: 4 }} /></View> : null}
 
-        <View fixed style={{ position: 'absolute', left: 40, right: 40, bottom: 22, borderTopWidth: 0.5, borderColor: '#d5cfc4', paddingTop: 6, flexDirection: 'row', justifyContent: 'space-between', fontSize: 7.5, color: '#6b655c' }}>
-          <Text style={{ maxWidth: 440 }}>{[d.firma.nume, d.firma.cif && `CIF ${d.firma.cif}`, d.firma.regCom, d.firma.adresa, d.firma.telefon, d.firma.banca, d.firma.iban].filter(Boolean).join(', ')}</Text>
-          <Text render={({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}`} />
+        <View fixed style={{ position: 'absolute', left: 40, right: 40, top: 800, borderTopWidth: 0.5, borderColor: '#d5cfc4', paddingTop: 5, flexDirection: 'row', justifyContent: 'space-between', fontSize: 7.5, lineHeight: 1.3, color: '#6b655c' }}>
+          <Text style={{ width: 440 }}>{[d.firma.nume, d.firma.cif && `CIF ${d.firma.cif}`, d.firma.regCom, d.firma.adresa, d.firma.telefon, d.firma.banca, d.firma.iban].filter(Boolean).join(', ')}</Text>
+          <Text style={{ width: 60, textAlign: 'right' }} render={({ pageNumber, totalPages }) => (totalPages > 1 ? `${pageNumber} din ${totalPages}` : '')} />
         </View>
       </Page>
     </Document>

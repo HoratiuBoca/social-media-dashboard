@@ -19,7 +19,7 @@ export const AntetLinii = () => (
 )
 /** Coloanele pieselor au numele scris o singură dată pe ecran lat. */
 const E = ({ children, sus, dr }: { children: string; sus: boolean; dr?: boolean }) => <span className={`eticheta text-sm ${dr ? 'text-right' : ''} ${sus ? 'md:sr-only' : ''}`}>{children}</span>
-const M = ({ children }: { children: string }) => <span className="eticheta lg:sr-only">{children}</span>
+const M = ({ children, dr }: { children: string; dr?: boolean }) => <span className={`eticheta lg:sr-only ${dr ? 'text-right' : ''}`}>{children}</span>
 
 export function RandLinie({ linie: l, costuri, imagine, nr, schimba, alegeArticol, alegeMuchie, duplica, sterge, muta }: Props) {
   const c = calculeazaLinie(l)
@@ -34,12 +34,12 @@ export function RandLinie({ linie: l, costuri, imagine, nr, schimba, alegeArtico
       <div className={`grid grid-cols-6 items-start gap-x-4 gap-y-2 ${COLOANE}`}>
         <label className="col-span-6 lg:col-span-1"><M>Descriere</M><textarea rows={1} className="camp field-sizing-content min-h-10 resize-none !py-2" value={l.descriere} placeholder="Ce se face sau ce se livrează" onChange={(e) => pune({ descriere: e.target.value })} /></label>
         {l.fel === 'piese'
-          ? <div className="col-span-2 lg:col-span-1"><M>Cantitate</M><output className="cifre block py-2 text-right">{formatCant(c.cant)}</output></div>
-          : <label className="col-span-2 lg:col-span-1"><M>Cantitate</M><CampNumar valoare={l.cant} onValoare={(cant) => pune({ cant })} max={100_000_000} /></label>}
+          ? <div className="col-span-2 lg:col-span-1"><M dr>Cantitate</M><output className="cifre block py-2 text-right">{formatCant(c.cant)}</output></div>
+          : <label className="col-span-2 lg:col-span-1"><M dr>Cantitate</M><CampNumar valoare={l.cant} onValoare={(cant) => pune({ cant })} max={100_000_000} /></label>}
         <label className="col-span-2 lg:col-span-1"><M>Unitate</M><select className="camp" value={l.unitate} onChange={(e) => pune({ unitate: e.target.value as Unitate })}>{UNITATI.map((u) => <option key={u} value={u}>{u.toLowerCase()}</option>)}</select></label>
-        <label className="col-span-2 lg:col-span-1"><M>Preț</M><CampNumar valoare={l.pretBani} onValoare={(pretBani) => pune({ pretBani })} /></label>
-        <label className="col-span-2 lg:col-span-1"><M>Reducere %</M><CampNumar valoare={l.reducereBp} onValoare={(reducereBp) => pune({ reducereBp })} max={10_000} /></label>
-        <div className="col-span-4 lg:col-span-1"><M>Valoare</M><output className="cifre block py-2 text-right font-medium">{formatSuma(c.valoareBani)}</output></div>
+        <label className="col-span-2 lg:col-span-1"><M dr>Preț</M><CampNumar valoare={l.pretBani} onValoare={(pretBani) => pune({ pretBani })} /></label>
+        <label className="col-span-2 lg:col-span-1"><M dr>Reducere %</M><CampNumar valoare={l.reducereBp} onValoare={(reducereBp) => pune({ reducereBp })} max={10_000} /></label>
+        <div className="col-span-4 lg:col-span-1"><M dr>Valoare</M><output className="cifre block py-2 text-right font-medium">{formatSuma(c.valoareBani)}</output></div>
       </div>
 
       <div className="mt-1 flex flex-wrap items-baseline gap-x-5 gap-y-1 text-sm text-stins">

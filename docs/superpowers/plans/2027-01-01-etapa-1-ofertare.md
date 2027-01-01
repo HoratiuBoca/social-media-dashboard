@@ -1,6 +1,6 @@
 # Etapa 1 Ofertare Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** A Romanian web app where a stone workshop turns a request into a priced, signed offer.
 
@@ -34,8 +34,8 @@
 
 **Produces:** `parseSutimi(text): number | null`, `formatBani(n, moneda)`, `formatCant(n)`, `CorpOferta` (zod), `calculeazaLinie(linie)`, `calculeazaOferta(corp, optiuni): TotaluriOferta`, `reducereEfectiva(corp, discountBp)`.
 
-- [ ] Failing tests: `47,19 × 663,00 = 31.286,97`; 3 treads 120 × 33 cm give 1,19 mp; edges give ml; alternatives count once; multiplier; VAT added and extracted
-- [ ] Implement, run `npm test`, commit
+- [x] Failing tests: `47,19 × 663,00 = 31.286,97`; 3 treads 120 × 33 cm give 1,19 mp; edges give ml; alternatives count once; multiplier; VAT added and extracted
+- [x] Implement, run `npm test`, commit
 
 ### Task 2: Pricing, permissions, Saga XML
 
@@ -43,8 +43,8 @@
 
 **Produces:** `rezolvaPret(intrare): PretRezolvat | null`, `poate(rol, drept): boolean`, `facturaSagaXml(date): { numeFisier, xml }`.
 
-- [ ] Failing tests: price order, expired special price, markup vs margin, currency conversion; escaping and totals in XML; file name `F_<cif>_<numar>_<data>.xml`
-- [ ] Implement, run, commit
+- [x] Failing tests: price order, expired special price, markup vs margin, currency conversion; escaping and totals in XML; file name `F_<cif>_<numar>_<data>.xml`
+- [x] Implement, run, commit
 
 ### Task 3: Database, sign-in, demo data
 
@@ -52,14 +52,14 @@
 
 **Produces:** tables, `db`, `cereUtilizator(drept?)`, `jurnal(...)`.
 
-- [ ] Migration runs on an empty database; seed is repeatable; five wrong passwords lock the account for 15 minutes
-- [ ] Commit
+- [x] Migration runs on an empty database; seed is repeatable; five wrong passwords lock the account for 15 minutes
+- [x] Commit
 
 ### Task 4: Clients, requests, catalogue, settings
 
 **Files:** `src/actions/*.ts`, `src/app/(erp)/{clienti,cereri,catalog,setari}/`.
 
-- [ ] Database tests for permissions and price changes in the log; commit
+- [x] Database tests for permissions and price changes in the log; commit
 
 ### Task 5: Offer editor and lifecycle
 
@@ -67,16 +67,16 @@
 
 **Produces:** `salveazaOferta(id, rev, corp)`, `trimiteOferta`, `revizuieste`, `refuza`, `semneaza(token, ...)`.
 
-- [ ] Database tests for every Review Focus line; commit
+- [x] Database tests for every Review Focus line; commit
 
 ### Task 6: PDF, public page, signature, Saga download
 
 **Files:** `src/lib/pdf/`, `src/app/o/[token]/`, `src/app/(erp)/oferte/[id]/{pdf,saga}/route.ts`.
 
-- [ ] PDF opens and contains diacritics; signed offer stays as signed; commit
+- [x] PDF opens and contains diacritics; signed offer stays as signed; commit
 
 ### Task 7: Board, today page, full run
 
 **Files:** `src/app/(erp)/page.tsx`, `e2e/`.
 
-- [ ] Browser test: request → offer → send → sign → Saga file, on desktop and phone widths; commit
+- [x] Browser test: request → offer → send → sign → Saga file, on desktop and phone widths; commit

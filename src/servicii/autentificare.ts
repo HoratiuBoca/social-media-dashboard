@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto'
-import { and, eq, gt, lt } from 'drizzle-orm'
+import { and, eq, gt, lt, sql } from 'drizzle-orm'
 import { db, sesiuni, utilizatori } from '@/db'
 import { ascundeParola, verificaParola } from '@/lib/parola'
 import { Eroare, type Utilizator } from './comun'
@@ -17,8 +17,9 @@ export async function autentifica(email: string, parola: string): Promise<string
   const bun = await verificaParola(parola, u?.parola ?? (await PAROLA_FALSA))
   if (!u || !u.activ) throw new Eroare(GRESIT)
   if (!bun) {
-    const n = u.incercariGresite + 1
-    await db.update(utilizatori).set(n >= INCERCARI ? { incercariGresite: 0, blocatPana: new Date(Date.now() + 15 * 60_000) } : { incercariGresite: n }).where(eq(utilizatori.id, u.id))
+    // Numărat în bază, ca încercările trimise deodată să nu scape de limită.
+    const [r] = await db.update(utilizatori).set({ incercariGresite: sql`${utilizatori.incercariGresite} + 1` }).where(eq(utilizatori.id, u.id)).returning({ n: utilizatori.incercariGresite })
+    if (r!.n >= INCERCARI) await db.update(utilizatori).set({ incercariGresite: 0, blocatPana: new Date(Date.now() + 15 * 60_000) }).where(eq(utilizatori.id, u.id))
     throw new Eroare(GRESIT)
   }
   await db.update(utilizatori).set({ incercariGresite: 0, blocatPana: null }).where(eq(utilizatori.id, u.id))

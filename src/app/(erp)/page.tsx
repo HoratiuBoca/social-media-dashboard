@@ -50,7 +50,7 @@ export default async function Azi() {
             {asteapta.length === 0 ? <p className="mt-3 text-stins">Toate ofertele trimise au primit răspuns.</p> : (
               <ul className="mt-4 border-t">
                 {asteapta.map((o) => (
-                  <li key={o.id} className="grid grid-cols-[4.5rem_1fr_auto] items-baseline gap-x-5 border-b py-3.5">
+                  <li key={o.id} className="grid grid-cols-[2.75rem_1fr_auto] items-baseline gap-x-4 sm:grid-cols-[4.5rem_1fr_auto] sm:gap-x-5 border-b py-3.5">
                     <span className="row-span-2 self-center text-[2rem] leading-none font-medium">{o.zile}<span className="block pt-1 text-sm leading-tight font-normal text-stins">{o.zile === 1 ? 'zi' : 'zile'}</span></span>
                     <Link href={`/oferte/${o.id}`} className="text-lg font-medium hover:underline">{o.titlu}</Link>
                     <span className="cifre">{formatBani(o.totalBani, o.moneda)}</span>

@@ -1,6 +1,7 @@
 /** Date demonstrative: firme, persoane, pietre și prețuri inventate. */
 import { existsSync, readFileSync } from 'node:fs'
 import { eq } from 'drizzle-orm'
+import sharp from 'sharp'
 import { cereri, cereriNote, clienti, db, imagini, niveluri, oferte, oferteVersiuni, preturi, preturiClient, produse, setari, sql, utilizatori, variante } from './index'
 import { adaugaZile, azi } from '@/lib/data'
 import { pregatesteImagine } from '@/lib/imagine'
@@ -48,6 +49,8 @@ async function poza(fisier: string) {
   const [i] = await db.insert(imagini).values({ tip: 'image/jpeg', date: await pregatesteImagine(readFileSync(fisier)) }).returning({ id: imagini.id })
   return `/imagini/${i!.id}`
 }
+
+const semnaturaDemo = async () => `data:image/png;base64,${(await sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="720" height="260"><path d="M70 190C120 60 160 30 165 80S110 230 130 205 210 110 235 120 200 190 235 175 285 110 300 125 275 190 310 170 345 60 375 45 340 190 375 172 430 118 450 128 420 185 460 172 560 130 640 150" fill="none" stroke="#0a0a0a" stroke-width="5" stroke-linecap="round"/></svg>')).png().toBuffer()).toString('base64')}`
 
 type V = [grosimeMm: number | null, finisaj: string, cost: number, pret: number]
 const ids = new Map<string, string>()
@@ -162,7 +165,7 @@ const semineu = await oferta(ana, ioana, 'Placare șemineu', [
 ])
 await trimiteOferta(ana, semineu); await dateaza(semineu, 20, 30)
 // Un traseu de mână, ca semnătură demonstrativă.
-const SEMNATURA = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
+const SEMNATURA = await semnaturaDemo()
 const [rand] = await db.select().from(oferte).where(eq(oferte.id, semineu))
 await semneazaOferta(rand!.cheie, 1, { nume: 'Ioana Model', semnatura: SEMNATURA, alegeri: {} })
 

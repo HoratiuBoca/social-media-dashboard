@@ -56,7 +56,7 @@
   .foaie ul .camp:focus, .foaie ul .camp[aria-invalid='true'] { border-color: var(--rosu); }
   .piatra { background: var(--ridicat) center / cover; outline: 1px solid var(--linie); outline-offset: -1px; }
   textarea.camp { padding: 0.5rem 0; line-height: 1.5; resize: vertical; }
-  select.camp { appearance: none; padding-right: 1.25rem; background: linear-gradient(45deg, transparent 50%, var(--stins) 50%) right 0.35rem center / 0.35rem 0.35rem no-repeat, linear-gradient(-45deg, transparent 50%, var(--stins) 50%) right 0 center / 0.35rem 0.35rem no-repeat; }
+  select.camp { appearance: none; padding-right: 1.25rem; background: linear-gradient(45deg, transparent 50%, var(--stins) 51%) right 5px center / 6px 6px no-repeat, linear-gradient(-45deg, transparent 50%, var(--stins) 51%) right 0 center / 6px 6px no-repeat; }
   select.camp option { background: var(--ridicat); color: var(--text); }
   .bifa { appearance: none; width: 1.05rem; height: 1.05rem; flex: none; border: 1px solid var(--linie-tare); display: inline-grid; place-content: center; }
   .bifa[type='radio'] { border-radius: 50%; }

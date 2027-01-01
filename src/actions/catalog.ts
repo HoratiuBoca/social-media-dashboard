@@ -18,6 +18,7 @@ export async function actProdus(id: string | null, _: Rezultat, f: FormData): Pr
   const u = await cereUtilizator()
   let nou = ''
   const r = await incearca(async () => {
+    cere(u, 'catalog')
     const poza = f.get('poza')
     let imagine: Buffer | null = null
     if (poza instanceof File && poza.size) {
@@ -78,7 +79,6 @@ export async function actUtilizator(id: string | null, _: Rezultat, f: FormData)
 }
 export async function actNivel(_: Rezultat, f: FormData): Promise<Rezultat> {
   const u = await cereUtilizator()
-  cere(u, 'setari')
   const r = await incearca(() => adaugaNivel(u, txt(f, 'nume')))
   revalidatePath('/setari')
   return r
