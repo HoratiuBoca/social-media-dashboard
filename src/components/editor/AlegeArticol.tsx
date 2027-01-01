@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import { formatBani, type Moneda } from '@/lib/numere'
+import { formatBani, formatCant, type Moneda } from '@/lib/numere'
 import type { ArticolOferta } from '@/servicii/oferte'
 
 const simplu = (t: string) => t.toLocaleLowerCase('ro').normalize('NFD').replace(/\p{M}/gu, '')
@@ -29,7 +29,7 @@ export function AlegeArticol({ catalog, moneda, titlu, doar, onAlege, onInchide 
             <ul className="mt-2 border-t">{lista.map((a) => (
               <li key={a.variantaId} className="border-b"><button type="button" onClick={() => onAlege(a)} className="flex w-full items-center gap-4 py-2 text-left hover:bg-panou">
                 {a.imagine && <span aria-hidden className="piatra h-11 w-16 shrink-0" style={{ backgroundImage: `url(${a.imagine})` }} />}
-                <span className="flex-1 py-1.5">{a.nume}</span>
+                <span className="flex-1 py-1.5">{a.nume}{a.liber !== null && <span className="block text-[0.95rem] text-stins">{a.liber ? `${formatCant(a.liber)} mp liberi în stoc` : 'nu e în stoc'}</span>}</span>
                 <span className="cifre text-right whitespace-nowrap">{a.pretBani === null ? <span className="text-stins">fără preț</span> : <>{formatBani(a.pretBani, moneda)}<span className="text-stins">/{a.unitate.toLowerCase()}</span></>}</span>
               </button></li>
             ))}</ul>

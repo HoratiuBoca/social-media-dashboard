@@ -6,12 +6,13 @@ import { Camp } from '@/components/campuri'
 import { Formular } from '@/components/Formular'
 import { Sigla } from '@/components/Sigla'
 import { db, produse } from '@/db'
-import { utilizatorCurent } from '@/lib/sesiune'
+import { inapoiSigur, utilizatorCurent } from '@/lib/sesiune'
 
 export const metadata: Metadata = { title: 'Intră în cont' }
 
-export default async function Intra() {
-  if (await utilizatorCurent()) redirect('/')
+export default async function Intra({ searchParams }: { searchParams: Promise<{ la?: string }> }) {
+  const la = inapoiSigur((await searchParams).la)
+  if (await utilizatorCurent()) redirect(la)
   const pietre = await db.select({ nume: produse.nume, imagine: produse.imagine }).from(produse).where(and(eq(produse.fel, 'material'), ne(produse.imagine, '')))
   const piatra = pietre[Math.floor(Date.now() / 86_400_000) % (pietre.length || 1)]
   return (
@@ -21,6 +22,7 @@ export default async function Intra() {
         <div className="my-auto">
           <h1>Intră în cont</h1>
           <Formular actiune={intra} buton="Intră" confirmare="" asteapta="Se verifică…" className="mt-10">
+            <input type="hidden" name="la" value={la} />
             <div className="grid gap-5">
               <Camp eticheta="Email" name="email" type="email" autoComplete="username" required autoFocus />
               <Camp eticheta="Parolă" name="parola" type="password" autoComplete="current-password" required />

@@ -14,8 +14,12 @@ export const cere = (u: Utilizator, drept: Drept) => {
 }
 export const esteUuid = (v: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v)
 
-export const noteaza = (d: Db, u: Utilizator | null, fel: 'oferta' | 'client' | 'produs' | 'cerere' | 'setari', obiectId: string, mesaj: string) =>
+export const noteaza = (d: Db, u: Utilizator | null, fel: 'oferta' | 'client' | 'produs' | 'cerere' | 'setari' | 'placa' | 'comanda' | 'furnizor' | 'inventar', obiectId: string, mesaj: string) =>
   d.insert(jurnal).values({ utilizatorId: u?.id ?? null, fel, obiectId, mesaj })
+
+/** „Negru Crișana, 2 cm, lustruit” */
+export const numeVarianta = (p: string, v: { grosimeMm: number | null; finisaj: string }) =>
+  [p, v.grosimeMm ? `${String(v.grosimeMm / 10).replace('.', ',')} cm` : '', v.finisaj].filter(Boolean).join(', ')
 
 export async function numarUrmator(d: Db, serie: string): Promise<number> {
   const [r] = await d.insert(contoare).values({ serie, ultimul: 1 })

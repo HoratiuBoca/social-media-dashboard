@@ -1,0 +1,2826 @@
+{
+  "id": "5831f437-9f60-4b31-86bc-5aaaa34783b5",
+  "prevId": "6ce13aa3-b7c3-44df-a9de-194ac7575e75",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.cereri": {
+      "name": "cereri",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "nume": {
+          "name": "nume",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "telefon": {
+          "name": "telefon",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "sursa": {
+          "name": "sursa",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "lucrare": {
+          "name": "lucrare",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "valoare_bani": {
+          "name": "valoare_bani",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "stare": {
+          "name": "stare",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'noua'"
+        },
+        "responsabil_id": {
+          "name": "responsabil_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "client_id": {
+          "name": "client_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "revenire_la": {
+          "name": "revenire_la",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "motiv_pierdere": {
+          "name": "motiv_pierdere",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "creata_la": {
+          "name": "creata_la",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "cereri_stare": {
+          "name": "cereri_stare",
+          "columns": [
+            {
+              "expression": "stare",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "cereri_responsabil_id_utilizatori_id_fk": {
+          "name": "cereri_responsabil_id_utilizatori_id_fk",
+          "tableFrom": "cereri",
+          "tableTo": "utilizatori",
+          "columnsFrom": [
+            "responsabil_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "cereri_client_id_clienti_id_fk": {
+          "name": "cereri_client_id_clienti_id_fk",
+          "tableFrom": "cereri",
+          "tableTo": "clienti",
+          "columnsFrom": [
+            "client_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.cereri_note": {
+      "name": "cereri_note",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "cerere_id": {
+          "name": "cerere_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "utilizator_id": {
+          "name": "utilizator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "text": {
+          "name": "text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "la": {
+          "name": "la",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "cereri_note_cerere_id_cereri_id_fk": {
+          "name": "cereri_note_cerere_id_cereri_id_fk",
+          "tableFrom": "cereri_note",
+          "tableTo": "cereri",
+          "columnsFrom": [
+            "cerere_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "cereri_note_utilizator_id_utilizatori_id_fk": {
+          "name": "cereri_note_utilizator_id_utilizatori_id_fk",
+          "tableFrom": "cereri_note",
+          "tableTo": "utilizatori",
+          "columnsFrom": [
+            "utilizator_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.clienti": {
+      "name": "clienti",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "fel": {
+          "name": "fel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nume": {
+          "name": "nume",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cif": {
+          "name": "cif",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "reg_com": {
+          "name": "reg_com",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "cod_saga": {
+          "name": "cod_saga",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "contact": {
+          "name": "contact",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "telefon": {
+          "name": "telefon",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "adresa": {
+          "name": "adresa",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "localitate": {
+          "name": "localitate",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "judet": {
+          "name": "judet",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "nivel_id": {
+          "name": "nivel_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "creat_la": {
+          "name": "creat_la",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "clienti_nume": {
+          "name": "clienti_nume",
+          "columns": [
+            {
+              "expression": "nume",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "clienti_nivel_id_niveluri_id_fk": {
+          "name": "clienti_nivel_id_niveluri_id_fk",
+          "tableFrom": "clienti",
+          "tableTo": "niveluri",
+          "columnsFrom": [
+            "nivel_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.comenzi_furnizor": {
+      "name": "comenzi_furnizor",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "numar": {
+          "name": "numar",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "furnizor_id": {
+          "name": "furnizor_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "depozit_id": {
+          "name": "depozit_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "stare": {
+          "name": "stare",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'ciorna'"
+        },
+        "moneda": {
+          "name": "moneda",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "curs": {
+          "name": "curs",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "consignatie": {
+          "name": "consignatie",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "sosire_la": {
+          "name": "sosire_la",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "creata_de": {
+          "name": "creata_de",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creata_la": {
+          "name": "creata_la",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "trimisa_la": {
+          "name": "trimisa_la",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "comenzi_furnizor_stare": {
+          "name": "comenzi_furnizor_stare",
+          "columns": [
+            {
+              "expression": "stare",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "comenzi_furnizor_furnizor_id_furnizori_id_fk": {
+          "name": "comenzi_furnizor_furnizor_id_furnizori_id_fk",
+          "tableFrom": "comenzi_furnizor",
+          "tableTo": "furnizori",
+          "columnsFrom": [
+            "furnizor_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "comenzi_furnizor_depozit_id_depozite_id_fk": {
+          "name": "comenzi_furnizor_depozit_id_depozite_id_fk",
+          "tableFrom": "comenzi_furnizor",
+          "tableTo": "depozite",
+          "columnsFrom": [
+            "depozit_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "comenzi_furnizor_creata_de_utilizatori_id_fk": {
+          "name": "comenzi_furnizor_creata_de_utilizatori_id_fk",
+          "tableFrom": "comenzi_furnizor",
+          "tableTo": "utilizatori",
+          "columnsFrom": [
+            "creata_de"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "comenzi_furnizor_numar_unique": {
+          "name": "comenzi_furnizor_numar_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "numar"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.comenzi_linii": {
+      "name": "comenzi_linii",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "comanda_id": {
+          "name": "comanda_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ordine": {
+          "name": "ordine",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "varianta_id": {
+          "name": "varianta_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fel": {
+          "name": "fel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lungime_mm": {
+          "name": "lungime_mm",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "latime_mm": {
+          "name": "latime_mm",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bucati": {
+          "name": "bucati",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "pret_bani": {
+          "name": "pret_bani",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "primite": {
+          "name": "primite",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        }
+      },
+      "indexes": {
+        "comenzi_linii_comanda": {
+          "name": "comenzi_linii_comanda",
+          "columns": [
+            {
+              "expression": "comanda_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "comenzi_linii_comanda_id_comenzi_furnizor_id_fk": {
+          "name": "comenzi_linii_comanda_id_comenzi_furnizor_id_fk",
+          "tableFrom": "comenzi_linii",
+          "tableTo": "comenzi_furnizor",
+          "columnsFrom": [
+            "comanda_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "comenzi_linii_varianta_id_variante_id_fk": {
+          "name": "comenzi_linii_varianta_id_variante_id_fk",
+          "tableFrom": "comenzi_linii",
+          "tableTo": "variante",
+          "columnsFrom": [
+            "varianta_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.contoare": {
+      "name": "contoare",
+      "schema": "",
+      "columns": {
+        "serie": {
+          "name": "serie",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "ultimul": {
+          "name": "ultimul",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.depozite": {
+      "name": "depozite",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "nume": {
+          "name": "nume",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "adresa": {
+          "name": "adresa",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "activ": {
+          "name": "activ",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "depozite_nume_unique": {
+          "name": "depozite_nume_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "nume"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.furnizori": {
+      "name": "furnizori",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "nume": {
+          "name": "nume",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cif": {
+          "name": "cif",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "tara": {
+          "name": "tara",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "adresa": {
+          "name": "adresa",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "contact": {
+          "name": "contact",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "telefon": {
+          "name": "telefon",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "moneda": {
+          "name": "moneda",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'EUR'"
+        },
+        "cod_saga": {
+          "name": "cod_saga",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "activ": {
+          "name": "activ",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.imagini": {
+      "name": "imagini",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tip": {
+          "name": "tip",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "date": {
+          "name": "date",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "la": {
+          "name": "la",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.inventare": {
+      "name": "inventare",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "depozit_id": {
+          "name": "depozit_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "pornit_de": {
+          "name": "pornit_de",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "pornit_la": {
+          "name": "pornit_la",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "inchis_la": {
+          "name": "inchis_la",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rezultat": {
+          "name": "rezultat",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "inventare_depozit_id_depozite_id_fk": {
+          "name": "inventare_depozit_id_depozite_id_fk",
+          "tableFrom": "inventare",
+          "tableTo": "depozite",
+          "columnsFrom": [
+            "depozit_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "inventare_pornit_de_utilizatori_id_fk": {
+          "name": "inventare_pornit_de_utilizatori_id_fk",
+          "tableFrom": "inventare",
+          "tableTo": "utilizatori",
+          "columnsFrom": [
+            "pornit_de"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.inventare_bucati": {
+      "name": "inventare_bucati",
+      "schema": "",
+      "columns": {
+        "inventar_id": {
+          "name": "inventar_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "placa_id": {
+          "name": "placa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bucati": {
+          "name": "bucati",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "raft": {
+          "name": "raft",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "utilizator_id": {
+          "name": "utilizator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "la": {
+          "name": "la",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "inventare_bucati_inventar_id_inventare_id_fk": {
+          "name": "inventare_bucati_inventar_id_inventare_id_fk",
+          "tableFrom": "inventare_bucati",
+          "tableTo": "inventare",
+          "columnsFrom": [
+            "inventar_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "inventare_bucati_placa_id_placi_id_fk": {
+          "name": "inventare_bucati_placa_id_placi_id_fk",
+          "tableFrom": "inventare_bucati",
+          "tableTo": "placi",
+          "columnsFrom": [
+            "placa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "inventare_bucati_utilizator_id_utilizatori_id_fk": {
+          "name": "inventare_bucati_utilizator_id_utilizatori_id_fk",
+          "tableFrom": "inventare_bucati",
+          "tableTo": "utilizatori",
+          "columnsFrom": [
+            "utilizator_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "inventare_bucati_inventar_id_placa_id_pk": {
+          "name": "inventare_bucati_inventar_id_placa_id_pk",
+          "columns": [
+            "inventar_id",
+            "placa_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.jurnal": {
+      "name": "jurnal",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "utilizator_id": {
+          "name": "utilizator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fel": {
+          "name": "fel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "obiect_id": {
+          "name": "obiect_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mesaj": {
+          "name": "mesaj",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "la": {
+          "name": "la",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "jurnal_obiect": {
+          "name": "jurnal_obiect",
+          "columns": [
+            {
+              "expression": "fel",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "obiect_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "jurnal_utilizator_id_utilizatori_id_fk": {
+          "name": "jurnal_utilizator_id_utilizatori_id_fk",
+          "tableFrom": "jurnal",
+          "tableTo": "utilizatori",
+          "columnsFrom": [
+            "utilizator_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.miscari": {
+      "name": "miscari",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "placa_id": {
+          "name": "placa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fel": {
+          "name": "fel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bucati": {
+          "name": "bucati",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mm2": {
+          "name": "mm2",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "din_depozit_id": {
+          "name": "din_depozit_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "in_depozit_id": {
+          "name": "in_depozit_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "oferta_id": {
+          "name": "oferta_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "utilizator_id": {
+          "name": "utilizator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "la": {
+          "name": "la",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "miscari_placa": {
+          "name": "miscari_placa",
+          "columns": [
+            {
+              "expression": "placa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "miscari_placa_id_placi_id_fk": {
+          "name": "miscari_placa_id_placi_id_fk",
+          "tableFrom": "miscari",
+          "tableTo": "placi",
+          "columnsFrom": [
+            "placa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "miscari_din_depozit_id_depozite_id_fk": {
+          "name": "miscari_din_depozit_id_depozite_id_fk",
+          "tableFrom": "miscari",
+          "tableTo": "depozite",
+          "columnsFrom": [
+            "din_depozit_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "miscari_in_depozit_id_depozite_id_fk": {
+          "name": "miscari_in_depozit_id_depozite_id_fk",
+          "tableFrom": "miscari",
+          "tableTo": "depozite",
+          "columnsFrom": [
+            "in_depozit_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "miscari_oferta_id_oferte_id_fk": {
+          "name": "miscari_oferta_id_oferte_id_fk",
+          "tableFrom": "miscari",
+          "tableTo": "oferte",
+          "columnsFrom": [
+            "oferta_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "miscari_utilizator_id_utilizatori_id_fk": {
+          "name": "miscari_utilizator_id_utilizatori_id_fk",
+          "tableFrom": "miscari",
+          "tableTo": "utilizatori",
+          "columnsFrom": [
+            "utilizator_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.niveluri": {
+      "name": "niveluri",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "nume": {
+          "name": "nume",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "implicit": {
+          "name": "implicit",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "niveluri_nume_unique": {
+          "name": "niveluri_nume_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "nume"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.oferte": {
+      "name": "oferte",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "numar": {
+          "name": "numar",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "titlu": {
+          "name": "titlu",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "santier": {
+          "name": "santier",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "client_id": {
+          "name": "client_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cerere_id": {
+          "name": "cerere_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "responsabil_id": {
+          "name": "responsabil_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "stare": {
+          "name": "stare",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'ciorna'"
+        },
+        "versiune": {
+          "name": "versiune",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "moneda": {
+          "name": "moneda",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'RON'"
+        },
+        "curs": {
+          "name": "curs",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cota_tva_bp": {
+          "name": "cota_tva_bp",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "preturi_cu_tva": {
+          "name": "preturi_cu_tva",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "discount_bp": {
+          "name": "discount_bp",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "valabila_pana": {
+          "name": "valabila_pana",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "corp": {
+          "name": "corp",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rev": {
+          "name": "rev",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "fara_tva_bani": {
+          "name": "fara_tva_bani",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "total_bani": {
+          "name": "total_bani",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "cheie": {
+          "name": "cheie",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "motiv_refuz": {
+          "name": "motiv_refuz",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "trimisa_la": {
+          "name": "trimisa_la",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "decisa_la": {
+          "name": "decisa_la",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creata_la": {
+          "name": "creata_la",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizata_la": {
+          "name": "actualizata_la",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "oferte_stare": {
+          "name": "oferte_stare",
+          "columns": [
+            {
+              "expression": "stare",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "oferte_client": {
+          "name": "oferte_client",
+          "columns": [
+            {
+              "expression": "client_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "oferte_client_id_clienti_id_fk": {
+          "name": "oferte_client_id_clienti_id_fk",
+          "tableFrom": "oferte",
+          "tableTo": "clienti",
+          "columnsFrom": [
+            "client_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "oferte_cerere_id_cereri_id_fk": {
+          "name": "oferte_cerere_id_cereri_id_fk",
+          "tableFrom": "oferte",
+          "tableTo": "cereri",
+          "columnsFrom": [
+            "cerere_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "oferte_responsabil_id_utilizatori_id_fk": {
+          "name": "oferte_responsabil_id_utilizatori_id_fk",
+          "tableFrom": "oferte",
+          "tableTo": "utilizatori",
+          "columnsFrom": [
+            "responsabil_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "oferte_numar_unique": {
+          "name": "oferte_numar_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "numar"
+          ]
+        },
+        "oferte_cheie_unique": {
+          "name": "oferte_cheie_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "cheie"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.oferte_versiuni": {
+      "name": "oferte_versiuni",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "oferta_id": {
+          "name": "oferta_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "versiune": {
+          "name": "versiune",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "document": {
+          "name": "document",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "trimisa_la": {
+          "name": "trimisa_la",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "trimisa_de": {
+          "name": "trimisa_de",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "semnat_de": {
+          "name": "semnat_de",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "semnat_la": {
+          "name": "semnat_la",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "semnatura": {
+          "name": "semnatura",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "versiune_unica": {
+          "name": "versiune_unica",
+          "columns": [
+            {
+              "expression": "oferta_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "versiune",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "oferte_versiuni_oferta_id_oferte_id_fk": {
+          "name": "oferte_versiuni_oferta_id_oferte_id_fk",
+          "tableFrom": "oferte_versiuni",
+          "tableTo": "oferte",
+          "columnsFrom": [
+            "oferta_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "oferte_versiuni_trimisa_de_utilizatori_id_fk": {
+          "name": "oferte_versiuni_trimisa_de_utilizatori_id_fk",
+          "tableFrom": "oferte_versiuni",
+          "tableTo": "utilizatori",
+          "columnsFrom": [
+            "trimisa_de"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.placi": {
+      "name": "placi",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "cod": {
+          "name": "cod",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fel": {
+          "name": "fel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "varianta_id": {
+          "name": "varianta_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lungime_mm": {
+          "name": "lungime_mm",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "latime_mm": {
+          "name": "latime_mm",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bucati": {
+          "name": "bucati",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "stare": {
+          "name": "stare",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'stoc'"
+        },
+        "depozit_id": {
+          "name": "depozit_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "raft": {
+          "name": "raft",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "lot": {
+          "name": "lot",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "defecte": {
+          "name": "defecte",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "imagine": {
+          "name": "imagine",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "cost_mp_bani": {
+          "name": "cost_mp_bani",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "consignatie": {
+          "name": "consignatie",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "furnizor_id": {
+          "name": "furnizor_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "receptie_id": {
+          "name": "receptie_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "linie_id": {
+          "name": "linie_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "parinte_id": {
+          "name": "parinte_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creata_la": {
+          "name": "creata_la",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "placi_varianta": {
+          "name": "placi_varianta",
+          "columns": [
+            {
+              "expression": "varianta_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "stare",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "placi_depozit": {
+          "name": "placi_depozit",
+          "columns": [
+            {
+              "expression": "depozit_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "stare",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "placi_varianta_id_variante_id_fk": {
+          "name": "placi_varianta_id_variante_id_fk",
+          "tableFrom": "placi",
+          "tableTo": "variante",
+          "columnsFrom": [
+            "varianta_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "placi_depozit_id_depozite_id_fk": {
+          "name": "placi_depozit_id_depozite_id_fk",
+          "tableFrom": "placi",
+          "tableTo": "depozite",
+          "columnsFrom": [
+            "depozit_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "placi_furnizor_id_furnizori_id_fk": {
+          "name": "placi_furnizor_id_furnizori_id_fk",
+          "tableFrom": "placi",
+          "tableTo": "furnizori",
+          "columnsFrom": [
+            "furnizor_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "placi_receptie_id_receptii_id_fk": {
+          "name": "placi_receptie_id_receptii_id_fk",
+          "tableFrom": "placi",
+          "tableTo": "receptii",
+          "columnsFrom": [
+            "receptie_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "placi_linie_id_comenzi_linii_id_fk": {
+          "name": "placi_linie_id_comenzi_linii_id_fk",
+          "tableFrom": "placi",
+          "tableTo": "comenzi_linii",
+          "columnsFrom": [
+            "linie_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "placi_parinte_id_placi_id_fk": {
+          "name": "placi_parinte_id_placi_id_fk",
+          "tableFrom": "placi",
+          "tableTo": "placi",
+          "columnsFrom": [
+            "parinte_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "placi_cod_unique": {
+          "name": "placi_cod_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "cod"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.preturi": {
+      "name": "preturi",
+      "schema": "",
+      "columns": {
+        "varianta_id": {
+          "name": "varianta_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nivel_id": {
+          "name": "nivel_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bani": {
+          "name": "bani",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "moneda": {
+          "name": "moneda",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "preturi_varianta_id_variante_id_fk": {
+          "name": "preturi_varianta_id_variante_id_fk",
+          "tableFrom": "preturi",
+          "tableTo": "variante",
+          "columnsFrom": [
+            "varianta_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "preturi_nivel_id_niveluri_id_fk": {
+          "name": "preturi_nivel_id_niveluri_id_fk",
+          "tableFrom": "preturi",
+          "tableTo": "niveluri",
+          "columnsFrom": [
+            "nivel_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "preturi_varianta_id_nivel_id_pk": {
+          "name": "preturi_varianta_id_nivel_id_pk",
+          "columns": [
+            "varianta_id",
+            "nivel_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.preturi_client": {
+      "name": "preturi_client",
+      "schema": "",
+      "columns": {
+        "client_id": {
+          "name": "client_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "varianta_id": {
+          "name": "varianta_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bani": {
+          "name": "bani",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "moneda": {
+          "name": "moneda",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "pana": {
+          "name": "pana",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "preturi_client_client_id_clienti_id_fk": {
+          "name": "preturi_client_client_id_clienti_id_fk",
+          "tableFrom": "preturi_client",
+          "tableTo": "clienti",
+          "columnsFrom": [
+            "client_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "preturi_client_varianta_id_variante_id_fk": {
+          "name": "preturi_client_varianta_id_variante_id_fk",
+          "tableFrom": "preturi_client",
+          "tableTo": "variante",
+          "columnsFrom": [
+            "varianta_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "preturi_client_client_id_varianta_id_pk": {
+          "name": "preturi_client_client_id_varianta_id_pk",
+          "columns": [
+            "client_id",
+            "varianta_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.produse": {
+      "name": "produse",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "nume": {
+          "name": "nume",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fel": {
+          "name": "fel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "categorie": {
+          "name": "categorie",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "unitate": {
+          "name": "unitate",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "imagine": {
+          "name": "imagine",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "activ": {
+          "name": "activ",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        }
+      },
+      "indexes": {
+        "produse_categorie": {
+          "name": "produse_categorie",
+          "columns": [
+            {
+              "expression": "categorie",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.receptii": {
+      "name": "receptii",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "numar": {
+          "name": "numar",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "comanda_id": {
+          "name": "comanda_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "document": {
+          "name": "document",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "data": {
+          "name": "data",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "curs": {
+          "name": "curs",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "transport_bani": {
+          "name": "transport_bani",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "utilizator_id": {
+          "name": "utilizator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "la": {
+          "name": "la",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "receptii_comanda": {
+          "name": "receptii_comanda",
+          "columns": [
+            {
+              "expression": "comanda_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "receptii_comanda_id_comenzi_furnizor_id_fk": {
+          "name": "receptii_comanda_id_comenzi_furnizor_id_fk",
+          "tableFrom": "receptii",
+          "tableTo": "comenzi_furnizor",
+          "columnsFrom": [
+            "comanda_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "receptii_utilizator_id_utilizatori_id_fk": {
+          "name": "receptii_utilizator_id_utilizatori_id_fk",
+          "tableFrom": "receptii",
+          "tableTo": "utilizatori",
+          "columnsFrom": [
+            "utilizator_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "receptii_numar_unique": {
+          "name": "receptii_numar_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "numar"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.rezervari": {
+      "name": "rezervari",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "placa_id": {
+          "name": "placa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bucati": {
+          "name": "bucati",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "oferta_id": {
+          "name": "oferta_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "client_id": {
+          "name": "client_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pana_la": {
+          "name": "pana_la",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "utilizator_id": {
+          "name": "utilizator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creata_la": {
+          "name": "creata_la",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "incheiata_la": {
+          "name": "incheiata_la",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "rezervari_placa": {
+          "name": "rezervari_placa",
+          "columns": [
+            {
+              "expression": "placa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "rezervari_oferta": {
+          "name": "rezervari_oferta",
+          "columns": [
+            {
+              "expression": "oferta_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "rezervari_placa_id_placi_id_fk": {
+          "name": "rezervari_placa_id_placi_id_fk",
+          "tableFrom": "rezervari",
+          "tableTo": "placi",
+          "columnsFrom": [
+            "placa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "rezervari_oferta_id_oferte_id_fk": {
+          "name": "rezervari_oferta_id_oferte_id_fk",
+          "tableFrom": "rezervari",
+          "tableTo": "oferte",
+          "columnsFrom": [
+            "oferta_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "rezervari_client_id_clienti_id_fk": {
+          "name": "rezervari_client_id_clienti_id_fk",
+          "tableFrom": "rezervari",
+          "tableTo": "clienti",
+          "columnsFrom": [
+            "client_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "rezervari_utilizator_id_utilizatori_id_fk": {
+          "name": "rezervari_utilizator_id_utilizatori_id_fk",
+          "tableFrom": "rezervari",
+          "tableTo": "utilizatori",
+          "columnsFrom": [
+            "utilizator_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.sesiuni": {
+      "name": "sesiuni",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "utilizator_id": {
+          "name": "utilizator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expira_la": {
+          "name": "expira_la",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "sesiuni_utilizator_id_utilizatori_id_fk": {
+          "name": "sesiuni_utilizator_id_utilizatori_id_fk",
+          "tableFrom": "sesiuni",
+          "tableTo": "utilizatori",
+          "columnsFrom": [
+            "utilizator_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.setari": {
+      "name": "setari",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "default": 1
+        },
+        "firma": {
+          "name": "firma",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cif": {
+          "name": "cif",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "reg_com": {
+          "name": "reg_com",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "adresa": {
+          "name": "adresa",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "telefon": {
+          "name": "telefon",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "banca": {
+          "name": "banca",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "iban": {
+          "name": "iban",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "cota_tva_bp": {
+          "name": "cota_tva_bp",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 2100
+        },
+        "curs": {
+          "name": "curs",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 50000
+        },
+        "valabilitate_zile": {
+          "name": "valabilitate_zile",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 7
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.utilizatori": {
+      "name": "utilizatori",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "nume": {
+          "name": "nume",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "telefon": {
+          "name": "telefon",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "parola": {
+          "name": "parola",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rol": {
+          "name": "rol",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "activ": {
+          "name": "activ",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "discount_max_bp": {
+          "name": "discount_max_bp",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 500
+        },
+        "incercari_gresite": {
+          "name": "incercari_gresite",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "blocat_pana": {
+          "name": "blocat_pana",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "utilizatori_email_unique": {
+          "name": "utilizatori_email_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "email"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.variante": {
+      "name": "variante",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "produs_id": {
+          "name": "produs_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "grosime_mm": {
+          "name": "grosime_mm",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finisaj": {
+          "name": "finisaj",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "cod_saga": {
+          "name": "cod_saga",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "cost_bani": {
+          "name": "cost_bani",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cost_moneda": {
+          "name": "cost_moneda",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'RON'"
+        },
+        "mod_pret": {
+          "name": "mod_pret",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'fix'"
+        },
+        "mod_bp": {
+          "name": "mod_bp",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "activ": {
+          "name": "activ",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        }
+      },
+      "indexes": {
+        "variante_produs": {
+          "name": "variante_produs",
+          "columns": [
+            {
+              "expression": "produs_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "variante_produs_id_produse_id_fk": {
+          "name": "variante_produs_id_produse_id_fk",
+          "tableFrom": "variante",
+          "tableTo": "produse",
+          "columnsFrom": [
+            "produs_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

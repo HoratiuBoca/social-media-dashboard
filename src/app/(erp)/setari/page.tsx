@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { actNivel, actSetari, actUtilizator } from '@/actions/catalog'
+import { actDepozit, actNivel, actSetari, actUtilizator } from '@/actions/catalog'
 import { Alege, Bifa, Camp, Text } from '@/components/campuri'
 import { Formular } from '@/components/Formular'
 import { NUME_ROL, poate, ROLURI } from '@/lib/drepturi'
@@ -8,6 +8,7 @@ import { formatCurs, scrieSutimi } from '@/lib/numere'
 import { cereUtilizator } from '@/lib/sesiune'
 import { listaNiveluri } from '@/servicii/clienti'
 import { citesteSetari, listaUtilizatori } from '@/servicii/setari'
+import { listaDepozite } from '@/servicii/stoc'
 
 export const metadata: Metadata = { title: 'Setări' }
 type U = Awaited<ReturnType<typeof listaUtilizatori>>[number]
@@ -25,10 +26,16 @@ const FormUtilizator = ({ x }: { x?: U }) => (
   </Formular>
 )
 
+const FormDepozit = ({ d }: { d?: Awaited<ReturnType<typeof listaDepozite>>[number] }) => (
+  <Formular actiune={actDepozit.bind(null, d?.id ?? null)} buton={d ? 'Salvează' : 'Adaugă depozitul'} secundar goleste={!d}>
+    <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2"><Camp eticheta="Nume" name="nume" defaultValue={d?.nume} required /><Camp eticheta="Adresă" name="adresa" defaultValue={d?.adresa} />{d && <Bifa eticheta="Folosit" name="activ" defaultChecked={d.activ} />}</div>
+  </Formular>
+)
+
 export default async function Setari() {
   const u = await cereUtilizator()
   if (!poate(u.rol, 'setari')) notFound()
-  const [s, utilizatori, niveluri] = await Promise.all([citesteSetari(), listaUtilizatori(u), listaNiveluri()])
+  const [s, utilizatori, niveluri, depozite] = await Promise.all([citesteSetari(), listaUtilizatori(u), listaNiveluri(), listaDepozite(true)])
   return (
     <>
       <h1>Setări</h1>
@@ -54,6 +61,12 @@ export default async function Setari() {
             <div className="mt-4 border-t">
               {utilizatori.map((x) => <details key={x.id} className="border-b"><summary className="flex justify-between gap-6 py-4 hover:bg-panou"><span className="font-medium">{x.nume}</span><span className="text-stins">{x.activ ? NUME_ROL[x.rol] : 'oprit'}</span></summary><div className="pt-2 pb-8"><FormUtilizator x={x} /></div></details>)}
               <details className="border-b"><summary className="py-4"><span className="legatura">Adaugă un utilizator</span></summary><div className="pt-2 pb-8"><FormUtilizator /></div></details>
+            </div>
+          </section>
+          <section><h2>Depozite</h2>
+            <div className="mt-4 border-t">
+              {depozite.map((d) => <details key={d.id} className="border-b"><summary className="flex justify-between gap-6 py-4 hover:bg-panou"><span className="font-medium">{d.nume}</span><span className="text-stins">{d.activ ? d.adresa : 'închis'}</span></summary><div className="pt-2 pb-8"><FormDepozit d={d} /></div></details>)}
+              <details className="border-b"><summary className="py-4"><span className="legatura">Adaugă un depozit</span></summary><div className="pt-2 pb-8"><FormDepozit /></div></details>
             </div>
           </section>
           <section><h2>Niveluri de preț</h2>

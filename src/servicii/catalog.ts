@@ -107,3 +107,9 @@ export async function toateVariantele() {
     .innerJoin(produse, eq(produse.id, variante.produsId)).where(and(eq(variante.activ, true), eq(produse.activ, true))).orderBy(asc(produse.nume), asc(variante.grosimeMm))
   return r.map((v) => ({ id: v.id, nume: numeVarianta(v.produs, v) }))
 }
+/** Doar pietrele, adică ce se ține în stoc pe plăci. */
+export async function pietreCatalog() {
+  const r = await db.select({ id: variante.id, produs: produse.nume, grosimeMm: variante.grosimeMm, finisaj: variante.finisaj }).from(variante)
+    .innerJoin(produse, eq(produse.id, variante.produsId)).where(and(eq(variante.activ, true), eq(produse.activ, true), eq(produse.fel, 'material'))).orderBy(asc(produse.nume), asc(variante.grosimeMm))
+  return r.map((v) => ({ id: v.id, nume: numeVarianta(v.produs, v) }))
+}

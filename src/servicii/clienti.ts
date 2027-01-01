@@ -25,6 +25,7 @@ export function listaClienti(cauta = '') {
 }
 
 export async function salveazaClient(u: Utilizator, id: string | null, intrare: DateClient, d: Db = db): Promise<string> {
+  cere(u, 'vanzari')
   const r = DateClient.safeParse(intrare)
   if (!r.success) throw new Eroare(r.error.issues[0]!.message)
   const { nivelId, ...date } = r.data

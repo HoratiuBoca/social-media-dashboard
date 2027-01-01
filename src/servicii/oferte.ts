@@ -12,7 +12,8 @@ import { faraCosturi, type DocumentOferta } from '@/lib/oferta/document'
 import { CorpOferta, type Linie, type Unitate } from '@/lib/oferta/tipuri'
 import { rezolvaPret, type SursaPret } from '@/lib/pret'
 import { facturaSagaXml, type FacturaSaga } from '@/lib/saga/xml'
-import { Eroare, esteUuid, negasit, noteaza, numarUrmator, type Utilizator } from './comun'
+import { cere, Eroare, esteUuid, negasit, noteaza, numarUrmator, numeVarianta, type Utilizator } from './comun'
+import { rezervariDupaDecizie, stocLiber } from './stoc'
 
 type RandOferta = typeof oferte.$inferSelect
 const LIPSA = 'Oferta nu există sau nu ai acces la ea.'
@@ -35,12 +36,13 @@ const totaluri = (o: Pick<RandOferta, 'discountBp' | 'cotaTvaBp' | 'preturiCuTva
 
 export type ArticolOferta = {
   variantaId: string; nume: string; categorie: string; fel: string; unitate: Unitate; imagine: string
+  /** Cât e liber în stoc, în sutimi de mp; null la ce nu se ține pe plăci. */
+  liber: number | null
   codSaga: string; pretBani: number | null; sursa: SursaPret | null; costBani: number | null
 }
 type Conditii = Pick<RandOferta, 'clientId' | 'moneda' | 'curs' | 'preturiCuTva' | 'cotaTvaBp'>
 
-export const numeVarianta = (p: string, v: { grosimeMm: number | null; finisaj: string }) =>
-  [p, v.grosimeMm ? `${String(v.grosimeMm / 10).replace('.', ',')} cm` : '', v.finisaj].filter(Boolean).join(', ')
+export { numeVarianta }
 
 async function articole(d: Db, c: Conditii, toate = false): Promise<Map<string, ArticolOferta>> {
   const [randuri, liste, speciale, nivele, [client]] = await Promise.all([
@@ -61,7 +63,7 @@ async function articole(d: Db, c: Conditii, toate = false): Promise<Map<string, 
       nivelId: client?.nivelId ?? nivelImplicitId, nivelImplicitId, azi: zi, ...c,
     })
     return [v.id, {
-      variantaId: v.id, nume: numeVarianta(p.nume, v), categorie: p.categorie, fel: p.fel, unitate: p.unitate, imagine: p.imagine,
+      variantaId: v.id, nume: numeVarianta(p.nume, v), categorie: p.categorie, fel: p.fel, unitate: p.unitate, imagine: p.imagine, liber: null,
       codSaga: v.codSaga, pretBani: pret?.bani ?? null, sursa: pret?.sursa ?? null,
       costBani: v.costBani === null ? null : convertesteBani(v.costBani, v.costMoneda, c.moneda, c.curs),
     }]
@@ -69,13 +71,14 @@ async function articole(d: Db, c: Conditii, toate = false): Promise<Map<string, 
 }
 
 export async function catalogOferta(u: Utilizator, id: string): Promise<ArticolOferta[]> {
-  const lista = [...(await articole(db, await gaseste(db, u, id))).values()]
-  return vedeCosturi(u) ? lista : lista.map((a) => ({ ...a, costBani: null }))
+  const [articolele, liber] = await Promise.all([gaseste(db, u, id).then((o) => articole(db, o)), stocLiber()])
+  return [...articolele.values()].map((a) => ({ ...a, liber: a.fel === 'material' ? liber.get(a.variantaId)?.mp ?? 0 : null, costBani: vedeCosturi(u) ? a.costBani : null }))
 }
 
 /* ---------- Creare, citire, salvare ---------- */
 
 export async function creeazaOferta(u: Utilizator, date: { clientId: string; titlu: string; cerereId?: string }): Promise<string> {
+  cere(u, 'vanzari')
   return db.transaction(async (tx) => {
     const [s] = await tx.select().from(setari)
     if (!s) throw new Error('Lipsesc setările firmei.')
@@ -251,8 +254,10 @@ async function treci(u: Utilizator, id: string, din: RandOferta['stare'][], set:
   await db.transaction(async (tx) => {
     const o = await gaseste(tx, u, id, true)
     if (!din.includes(o.stare)) throw new Eroare(refuz)
-    await tx.update(oferte).set({ ...(typeof set === 'function' ? set(o) : set), rev: o.rev + 1, actualizataLa: new Date() }).where(eq(oferte.id, id))
+    const nou = typeof set === 'function' ? set(o) : set
+    await tx.update(oferte).set({ ...nou, rev: o.rev + 1, actualizataLa: new Date() }).where(eq(oferte.id, id))
     await noteaza(tx, u, 'oferta', id, mesaj)
+    if (o.stare === 'trimisa' && (nou.stare === 'acceptata' || nou.stare === 'refuzata')) await rezervariDupaDecizie(tx, u, id, nou.stare === 'acceptata' ? o.corp : null)
   })
 }
 
@@ -306,6 +311,7 @@ export async function semneazaOferta(cheie: string, versiune: number, date: { nu
       .where(eq(oferteVersiuni.id, v!.id))
     await tx.update(oferte).set({ stare: 'acceptata', decisaLa: acum, corp, rev: o.rev + 1, ...totaluri(o, corp) }).where(eq(oferte.id, o.id))
     await noteaza(tx, null, 'oferta', o.id, `${nume} a semnat online versiunea ${versiune}.`)
+    await rezervariDupaDecizie(tx, null, o.id, corp)
   })
 }
 

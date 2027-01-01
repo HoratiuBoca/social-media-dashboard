@@ -1,6 +1,6 @@
 # Marmorex ERP
 
-Aplicația de lucru pentru Marmorex: cereri, clienți, catalog de pietre, oferte, semnătură online. Este etapa 1 din șase.
+Aplicația de lucru pentru Marmorex: cereri, clienți, catalog de pietre, oferte, semnătură online, stoc de plăci și comenzi la furnizori. Sunt gata etapele 1 și 2 din șase.
 
 ## Ce face acum
 
@@ -9,7 +9,12 @@ Aplicația de lucru pentru Marmorex: cereri, clienți, catalog de pietre, oferte
 - **Oferte**: pachete, variante între care clientul alege, piese cu dimensiuni și muchii marcate pe schiță, pierdere la tăiere, lei sau euro, cu sau fără TVA, versiuni.
 - **Pagina clientului**: link propriu, alegerea variantei, semnătură pe telefon, PDF.
 - **Catalog**: pietre cu poză, grosimi, finisaje, prețuri pe niveluri și prețuri speciale pe client.
-- **Roluri**: vânzătorul vede doar ofertele lui și nu primește costurile. Reducerea peste limita lui trece pe la manager.
+- **Stoc**: fiecare placă și fiecare rest au cod, loc, lot și poză, iar dalele stau pe palet, cu un singur cod. Plăcile se văd la scară. Din ofertă se rezervă exact placa dorită.
+- **Etichete**: PDF cu cod QR, pe rolă de 100 × 50 mm sau pe A4. Camera telefonului deschide fișa bucății.
+- **Tăiere**: placa iese din stoc, iar resturile păstrate primesc coduri proprii.
+- **Inventar**: cu telefonul, mai mulți oameni deodată. La final arată ce lipsește, ce era în alt loc și ce dale s-au numărat altfel.
+- **Achiziții**: furnizori, comenzi cu PDF în română și engleză, recepție pe bucăți, costul cu transport și curs, marfă în consignație.
+- **Roluri**: vânzătorul vede doar ofertele lui și nu primește costurile. Reducerea peste limita lui trece pe la manager. Gestionarul lucrează cu stocul și recepția, fără oferte, clienți și costuri.
 - **Saga**: fișier XML de probă dintr-o ofertă acceptată. Nu este factură fiscală.
 
 ## Pornire pe calculator
@@ -24,7 +29,7 @@ npm run db:seed           # opțional: firme, persoane și prețuri inventate
 npm run dev
 ```
 
-Datele demonstrative au utilizatorii `mara@exemplu.ro` (administrator), `ana@exemplu.ro` și `dan@exemplu.ro` (vânzători), parola `demo-marmorex`. Pe un server se încarcă doar cu `DATE_DEMO=da` și o `PAROLA_DEMO` proprie, de cel puțin 12 caractere.
+Datele demonstrative au utilizatorii `mara@exemplu.ro` (administrator), `ana@exemplu.ro` și `dan@exemplu.ro` (vânzători) și `gelu@exemplu.ro` (gestionar), parola `demo-marmorex`. Pe un server se încarcă doar cu `DATE_DEMO=da` și o `PAROLA_DEMO` proprie, de cel puțin 12 caractere. `npm run db:stoc-demo` adaugă doar stocul demonstrativ, pe o bază care are deja catalog și niciun depozit.
 
 Pe un server real, pune `ADMIN_EMAIL` și `ADMIN_PAROLA` (cel puțin 10 caractere) înainte de `npm run db:migrate`. Pe o bază goală se creează primul administrator.
 
@@ -40,5 +45,8 @@ npm run build && npm run e2e   # cere o bază goală `marmorex_e2e`, pe care o g
 
 - Banii sunt ținuți în bani, dimensiunile în milimetri, cantitățile în sutimi. Nicăieri nu se folosesc numere cu virgulă.
 - O ofertă trimisă nu se mai schimbă. Pentru modificări se deschide o versiune nouă.
+- Orice schimbare de stoc lasă o mișcare în registru. Stocul este suma mișcărilor.
+- Eticheta conține adresa din `ADRESA_PUBLICA`. Dacă adresa se schimbă, scanarea din aplicație merge în continuare, pentru că se uită doar la cod.
+- Camera pornește doar pe o adresă cu HTTPS sau pe `localhost`.
 - Materialele și pozele reale stau în `date-locale/`, care nu intră în git.
 - Fontul este Outfit, sub licența din `assets/fonturi/OFL.txt`.

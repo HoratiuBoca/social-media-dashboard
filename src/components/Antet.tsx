@@ -5,9 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { iesi, schimbaTema } from '@/actions/cont'
 import { Sigla } from './Sigla'
 
-const PAGINI = [['/', 'Azi'], ['/cereri', 'Cereri'], ['/oferte', 'Oferte'], ['/clienti', 'Clienți'], ['/catalog', 'Catalog'], ['/setari', 'Setări']] as const
-
-export function Antet({ nume, setari }: { nume: string; setari: boolean }) {
+export function Antet({ nume, pagini }: { nume: string; pagini: readonly (readonly [string, string])[] }) {
   const cale = usePathname()
   const meniu = useRef<HTMLDialogElement>(null)
   const [, actualizeaza] = useState(0)
@@ -19,23 +17,22 @@ export function Antet({ nume, setari }: { nume: string; setari: boolean }) {
     void schimbaTema(noua)
     actualizeaza((n) => n + 1)
   }
-  const pagini = PAGINI.filter(([h]) => h !== '/setari' || setari)
   return (
     <header className="sticky top-0 z-20 border-b bg-fond">
-      <div className="flex h-16 items-center gap-10 px-[clamp(1rem,3.4vw,3rem)]">
+      <div className="flex h-16 items-center gap-8 xl:gap-10 px-[clamp(1rem,3.4vw,3rem)]">
         <Link href="/" aria-label="Marmorex ERP, pagina de azi"><Sigla className="h-[1.35rem]" /></Link>
-        <nav aria-label="Principal" className="hidden h-full gap-7 md:flex">
+        <nav aria-label="Principal" className="hidden h-full gap-6 lg:flex xl:gap-7">
           {pagini.map(([h, n]) => (
             <Link key={h} href={h} aria-current={activ(h) ? 'page' : undefined}
               className="flex items-center border-b-2 border-transparent pt-0.5 text-stins hover:text-text aria-[current=page]:border-rosu aria-[current=page]:text-text">{n}</Link>
           ))}
         </nav>
-        <div className="ml-auto hidden items-center gap-5 text-[0.95rem] md:flex">
+        <div className="ml-auto hidden items-center gap-5 text-[0.95rem] lg:flex">
           <button onClick={tema} className="text-stins hover:text-text">Schimbă tema</button>
           <span>{nume}</span>
           <form action={iesi}><button className="text-stins hover:text-text">Ieși</button></form>
         </div>
-        <button onClick={() => meniu.current?.showModal()} className="ml-auto flex h-11 items-center gap-3 md:hidden">
+        <button onClick={() => meniu.current?.showModal()} className="ml-auto flex h-11 items-center gap-3 lg:hidden">
           <span aria-hidden className="block w-6 border-y border-current py-[2.5px]" />Meniu
         </button>
       </div>

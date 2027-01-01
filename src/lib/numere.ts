@@ -48,6 +48,8 @@ export const formatBani = (bani: number, moneda: Moneda) => `${formatSuma(bani)}
 export const formatCant = (sutimi: number) => doua.format(sutimi / 100)
 /** Bucățile întregi se scriu fără zecimale: „1 buc”, dar „5,69 mp”. */
 export const formatCantUm = (sutimi: number, um: string) => `${um === 'BUC' && sutimi % 100 === 0 ? sutimi / 100 : formatCant(sutimi)} ${um.toLowerCase()}`
+/** „1 placă”, „5 plăci”, „24 de plăci” */
+export const numara = (n: number, una: string, multe: string) => (n === 1 ? `1 ${una}` : `${n}${n !== 0 && (n % 100 === 0 || n % 100 > 19) ? ' de' : ''} ${multe}`)
 /** Pentru câmpuri: fără separator de mii și fără zecimale inutile. */
 export const scrieSutimi = (n: number) => (n % 100 === 0 ? String(n / 100) : (n / 100).toFixed(2).replace('.', ','))
 export const formatProcent = (bp: number) => `${String(bp / 100).replace('.', ',')}%`

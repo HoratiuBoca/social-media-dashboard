@@ -2,37 +2,31 @@
 import { eq } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import { db, imagini, produse } from '@/db'
+import { db, produse } from '@/db'
 import { ROLURI, type Rol } from '@/lib/drepturi'
-import { pregatesteImagine } from '@/lib/imagine'
 import { parseCurs, parseMm } from '@/lib/numere'
 import { UNITATI, type Unitate } from '@/lib/oferta/tipuri'
 import { cereUtilizator } from '@/lib/sesiune'
 import { salveazaProdus, salveazaVarianta } from '@/servicii/catalog'
 import { listaNiveluri } from '@/servicii/clienti'
-import { cere, Eroare, noteaza } from '@/servicii/comun'
+import { cere, noteaza } from '@/servicii/comun'
+import { salveazaDepozit } from '@/servicii/stoc'
 import { adaugaNivel, salveazaSetari, salveazaUtilizator } from '@/servicii/setari'
-import { incearca, numar, txt, type Rezultat } from './baza'
+import { incearca, numar, pozaDin, txt, type Rezultat } from './baza'
 
 export async function actProdus(id: string | null, _: Rezultat, f: FormData): Promise<Rezultat> {
   const u = await cereUtilizator()
   let nou = ''
   const r = await incearca(async () => {
     cere(u, 'catalog')
-    const poza = f.get('poza')
-    let imagine: Buffer | null = null
-    if (poza instanceof File && poza.size) {
-      if (poza.size > 8_000_000) throw new Eroare('Poza este prea mare. Alege una sub 8 MB.')
-      imagine = await pregatesteImagine(Buffer.from(await poza.arrayBuffer())).catch(() => { throw new Eroare('Fișierul ales nu este o poză JPG, PNG sau WebP.') })
-    }
+    const poza = await pozaDin(f)
     const unitate = txt(f, 'unitate') as Unitate
     nou = await salveazaProdus(u, id, {
       nume: txt(f, 'nume'), fel: txt(f, 'fel') as 'material', categorie: txt(f, 'categorie'),
       unitate: UNITATI.includes(unitate) ? unitate : 'BUC', activ: id ? f.has('activ') : true,
     })
-    if (imagine) {
-      const [i] = await db.insert(imagini).values({ tip: 'image/jpeg', date: imagine }).returning({ id: imagini.id })
-      await db.update(produse).set({ imagine: `/imagini/${i!.id}` }).where(eq(produse.id, nou))
+    if (poza) {
+      await db.update(produse).set({ imagine: await poza() }).where(eq(produse.id, nou))
       await noteaza(db, u, 'produs', nou, 'A schimbat poza.')
     }
   })
@@ -81,5 +75,11 @@ export async function actNivel(_: Rezultat, f: FormData): Promise<Rezultat> {
   const u = await cereUtilizator()
   const r = await incearca(() => adaugaNivel(u, txt(f, 'nume')))
   revalidatePath('/setari')
+  return r
+}
+export async function actDepozit(id: string | null, _: Rezultat, f: FormData): Promise<Rezultat> {
+  const u = await cereUtilizator()
+  const r = await incearca(() => salveazaDepozit(u, id, { nume: txt(f, 'nume'), adresa: txt(f, 'adresa'), activ: id ? f.has('activ') : true }))
+  revalidatePath('/', 'layout')
   return r
 }

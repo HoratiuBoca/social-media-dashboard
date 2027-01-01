@@ -1,16 +1,14 @@
 import path from 'node:path'
-import { Document, Font, Image, Page, StyleSheet, Text, View } from '@react-pdf/renderer'
+import { Document, Image, Page, StyleSheet, Text, View } from '@react-pdf/renderer'
 import { formatMoment, formatZi } from '@/lib/data'
 import { formatCantUm, formatCurs, formatProcent, formatSuma } from '@/lib/numere'
 import { calculeazaLinie, calculeazaOferta, seAduna, totalPachet } from '@/lib/oferta/calcul'
 import type { DocumentOferta } from '@/lib/oferta/document'
 import { pieseText } from '@/components/VedereOferta'
 import type { Semnatura } from '@/servicii/oferte'
+import './font'
 
-const font = (g: number) => path.join(process.cwd(), 'assets', 'fonturi', `Outfit-${g}.ttf`)
 const SIGLA = path.join(process.cwd(), 'public', 'sigla-pe-deschis.png')
-Font.register({ family: 'Outfit', fonts: [400, 500, 600].map((g) => ({ src: font(g), fontWeight: g })) })
-Font.registerHyphenationCallback((c) => [c])
 
 const s = StyleSheet.create({
   pagina: { fontFamily: 'Outfit', fontSize: 9, lineHeight: 1.45, color: '#0a0a0a', paddingTop: 30, paddingBottom: 46, paddingHorizontal: 40 },

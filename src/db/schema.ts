@@ -1,8 +1,9 @@
-import { bigint, boolean, customType, date, index, integer, jsonb, pgTable, primaryKey, serial, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
+import { type AnyPgColumn, bigint, boolean, customType, date, index, integer, jsonb, pgTable, primaryKey, serial, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import type { Rol } from '@/lib/drepturi'
 import type { Moneda } from '@/lib/numere'
 import type { CorpOferta, Unitate } from '@/lib/oferta/tipuri'
 import type { ModPret } from '@/lib/pret'
+import type { FelPlaca } from '@/lib/stoc'
 import type { DocumentOferta } from '@/lib/oferta/document'
 
 const id = () => uuid('id').primaryKey().defaultRandom()
@@ -201,3 +202,149 @@ export const jurnal = pgTable('jurnal', {
   mesaj: text('mesaj').notNull(),
   la: moment('la').notNull().defaultNow(),
 }, (t) => [index('jurnal_obiect').on(t.fel, t.obiectId)])
+
+/* ---------- Stoc și achiziții ---------- */
+
+export const depozite = pgTable('depozite', {
+  id: id(),
+  nume: text('nume').notNull().unique(),
+  adresa: text('adresa').notNull().default(''),
+  activ: boolean('activ').notNull().default(true),
+})
+
+export const furnizori = pgTable('furnizori', {
+  id: id(),
+  nume: text('nume').notNull(),
+  cif: text('cif').notNull().default(''),
+  tara: text('tara').notNull().default(''),
+  adresa: text('adresa').notNull().default(''),
+  contact: text('contact').notNull().default(''),
+  telefon: text('telefon').notNull().default(''),
+  email: text('email').notNull().default(''),
+  moneda: text('moneda').$type<Moneda>().notNull().default('EUR'),
+  codSaga: text('cod_saga').notNull().default(''),
+  note: text('note').notNull().default(''),
+  activ: boolean('activ').notNull().default(true),
+})
+
+export const STARI_COMANDA = ['ciorna', 'trimisa', 'partiala', 'receptionata', 'anulata'] as const
+export type StareComanda = (typeof STARI_COMANDA)[number]
+
+export const comenziFurnizor = pgTable('comenzi_furnizor', {
+  id: id(),
+  numar: text('numar').notNull().unique(),
+  furnizorId: uuid('furnizor_id').notNull().references(() => furnizori.id),
+  depozitId: uuid('depozit_id').notNull().references(() => depozite.id),
+  stare: text('stare').$type<StareComanda>().notNull().default('ciorna'),
+  moneda: text('moneda').$type<Moneda>().notNull(),
+  curs: integer('curs').notNull(),
+  consignatie: boolean('consignatie').notNull().default(false),
+  sosireLa: date('sosire_la'),
+  note: text('note').notNull().default(''),
+  creataDe: uuid('creata_de').notNull().references(() => utilizatori.id),
+  creataLa: moment('creata_la').notNull().defaultNow(),
+  trimisaLa: moment('trimisa_la'),
+}, (t) => [index('comenzi_furnizor_stare').on(t.stare)])
+
+export const comenziLinii = pgTable('comenzi_linii', {
+  id: id(),
+  comandaId: uuid('comanda_id').notNull().references(() => comenziFurnizor.id, { onDelete: 'cascade' }),
+  ordine: integer('ordine').notNull(),
+  variantaId: uuid('varianta_id').notNull().references(() => variante.id),
+  fel: text('fel').$type<FelPlaca>().notNull(),
+  lungimeMm: integer('lungime_mm').notNull(),
+  latimeMm: integer('latime_mm').notNull(),
+  bucati: integer('bucati').notNull(),
+  /** Pe metru pătrat, în moneda comenzii. */
+  pretBani: bani('pret_bani').notNull(),
+  primite: integer('primite').notNull().default(0),
+}, (t) => [index('comenzi_linii_comanda').on(t.comandaId)])
+
+export const receptii = pgTable('receptii', {
+  id: id(),
+  numar: text('numar').notNull().unique(),
+  comandaId: uuid('comanda_id').notNull().references(() => comenziFurnizor.id),
+  document: text('document').notNull().default(''),
+  data: date('data').notNull(),
+  curs: integer('curs').notNull(),
+  /** În lei, împărțit la suprafața sosită. */
+  transportBani: bani('transport_bani').notNull().default(0),
+  utilizatorId: uuid('utilizator_id').notNull().references(() => utilizatori.id),
+  la: moment('la').notNull().defaultNow(),
+}, (t) => [index('receptii_comanda').on(t.comandaId)])
+
+export const STARI_PLACA = ['stoc', 'consumata', 'rebut', 'returnata', 'lipsa'] as const
+export type StarePlaca = (typeof STARI_PLACA)[number]
+
+export const placi = pgTable('placi', {
+  id: id(),
+  cod: text('cod').notNull().unique(),
+  fel: text('fel').$type<FelPlaca>().notNull(),
+  variantaId: uuid('varianta_id').notNull().references(() => variante.id),
+  lungimeMm: integer('lungime_mm').notNull(),
+  latimeMm: integer('latime_mm').notNull(),
+  /** 1 la plăci și resturi; la dale, câte au rămas. */
+  bucati: integer('bucati').notNull().default(1),
+  stare: text('stare').$type<StarePlaca>().notNull().default('stoc'),
+  depozitId: uuid('depozit_id').notNull().references(() => depozite.id),
+  raft: text('raft').notNull().default(''),
+  lot: text('lot').notNull().default(''),
+  defecte: text('defecte').notNull().default(''),
+  imagine: text('imagine').notNull().default(''),
+  /** Cost real în lei pe metru pătrat. */
+  costMpBani: bani('cost_mp_bani'),
+  consignatie: boolean('consignatie').notNull().default(false),
+  furnizorId: uuid('furnizor_id').references(() => furnizori.id),
+  receptieId: uuid('receptie_id').references(() => receptii.id),
+  linieId: uuid('linie_id').references(() => comenziLinii.id),
+  parinteId: uuid('parinte_id').references((): AnyPgColumn => placi.id),
+  creataLa: moment('creata_la').notNull().defaultNow(),
+}, (t) => [index('placi_varianta').on(t.variantaId, t.stare), index('placi_depozit').on(t.depozitId, t.stare)])
+
+export type FelMiscare = 'intrare' | 'mutare' | 'taiere' | 'consum' | 'rebut' | 'retur' | 'lipsa' | 'corectie'
+
+/** Registrul stocului. Nu se modifică niciodată; soldul unui depozit = intrări − ieșiri. */
+export const miscari = pgTable('miscari', {
+  id: serial('id').primaryKey(),
+  placaId: uuid('placa_id').notNull().references(() => placi.id),
+  fel: text('fel').$type<FelMiscare>().notNull(),
+  bucati: integer('bucati').notNull(),
+  mm2: bani('mm2').notNull(),
+  dinDepozitId: uuid('din_depozit_id').references(() => depozite.id),
+  inDepozitId: uuid('in_depozit_id').references(() => depozite.id),
+  ofertaId: uuid('oferta_id').references(() => oferte.id),
+  utilizatorId: uuid('utilizator_id').references(() => utilizatori.id),
+  la: moment('la').notNull().defaultNow(),
+}, (t) => [index('miscari_placa').on(t.placaId)])
+
+export const rezervari = pgTable('rezervari', {
+  id: id(),
+  placaId: uuid('placa_id').notNull().references(() => placi.id),
+  bucati: integer('bucati').notNull().default(1),
+  ofertaId: uuid('oferta_id').references(() => oferte.id),
+  clientId: uuid('client_id').references(() => clienti.id),
+  panaLa: date('pana_la').notNull(),
+  utilizatorId: uuid('utilizator_id').notNull().references(() => utilizatori.id),
+  creataLa: moment('creata_la').notNull().defaultNow(),
+  incheiataLa: moment('incheiata_la'),
+}, (t) => [index('rezervari_placa').on(t.placaId), index('rezervari_oferta').on(t.ofertaId)])
+
+export type RezultatInventar = { gasite: number; mutate: string[]; lipsa: string[]; iesite: string[]; diferente: { cod: string; scriptic: number; gasit: number }[] }
+
+export const inventare = pgTable('inventare', {
+  id: id(),
+  depozitId: uuid('depozit_id').notNull().references(() => depozite.id),
+  pornitDe: uuid('pornit_de').notNull().references(() => utilizatori.id),
+  pornitLa: moment('pornit_la').notNull().defaultNow(),
+  inchisLa: moment('inchis_la'),
+  rezultat: jsonb('rezultat').$type<RezultatInventar>(),
+})
+
+export const inventareBucati = pgTable('inventare_bucati', {
+  inventarId: uuid('inventar_id').notNull().references(() => inventare.id, { onDelete: 'cascade' }),
+  placaId: uuid('placa_id').notNull().references(() => placi.id),
+  bucati: integer('bucati').notNull(),
+  raft: text('raft').notNull().default(''),
+  utilizatorId: uuid('utilizator_id').notNull().references(() => utilizatori.id),
+  la: moment('la').notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.inventarId, t.placaId] })])

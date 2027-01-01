@@ -2,7 +2,7 @@
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { autentifica, inchideSesiunea, ZILE_SESIUNE } from '@/servicii/autentificare'
-import { COOKIE_SESIUNE } from '@/lib/sesiune'
+import { COOKIE_SESIUNE, inapoiSigur } from '@/lib/sesiune'
 import { incearca, txt, type Rezultat } from './baza'
 
 export async function intra(_: Rezultat, f: FormData): Promise<Rezultat> {
@@ -10,7 +10,7 @@ export async function intra(_: Rezultat, f: FormData): Promise<Rezultat> {
     const cheie = await autentifica(txt(f, 'email'), txt(f, 'parola'))
     ;(await cookies()).set(COOKIE_SESIUNE, cheie, { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production' && process.env.FARA_HTTPS !== 'da', path: '/', maxAge: ZILE_SESIUNE * 86_400 })
   })
-  if (r?.gata) redirect('/')
+  if (r?.gata) redirect(inapoiSigur(txt(f, 'la')))
   return r
 }
 export async function iesi() {

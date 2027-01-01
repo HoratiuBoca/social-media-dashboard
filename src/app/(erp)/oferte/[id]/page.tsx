@@ -3,11 +3,13 @@ import { headers } from 'next/headers'
 import Link from 'next/link'
 import { actAccepta, actRefuza, actRevizuieste } from '@/actions/oferte'
 import { sauNegasit } from '@/actions/baza'
+import { Actiune } from '@/components/Actiune'
 import { Camp } from '@/components/campuri'
 import { LinkClient } from '@/components/Copiaza'
 import { Editor } from '@/components/editor/Editor'
 import { Formular } from '@/components/Formular'
 import { Stare } from '@/components/Stare'
+import { PiatraOfertei } from '@/components/PiatraOfertei'
 import { VedereOferta } from '@/components/VedereOferta'
 import { formatMoment } from '@/lib/data'
 import { poate } from '@/lib/drepturi'
@@ -15,7 +17,7 @@ import { cereUtilizator } from '@/lib/sesiune'
 import { listaClienti } from '@/servicii/clienti'
 import { catalogOferta, documentIntern, incarcaOferta } from '@/servicii/oferte'
 import { alertaOferta, istoricOferta } from '@/servicii/panou'
-import { Actiune } from './Actiune'
+import { piatraOfertei } from '@/servicii/stoc'
 
 export const metadata: Metadata = { title: 'Ofertă' }
 
@@ -23,7 +25,8 @@ export default async function Oferta({ params }: { params: Promise<{ id: string 
   const u = await cereUtilizator()
   const { id } = await params
   const o = await sauNegasit(incarcaOferta(u, id))
-  const { pasi, versiuni } = await istoricOferta(id)
+  const [{ pasi, versiuni }, piatra] = await Promise.all([istoricOferta(id), o.stare === 'refuzata' ? [] : piatraOfertei(o)])
+  const stoc = <PiatraOfertei id={id} piatra={piatra} fixa={o.stare === 'acceptata'} deschisa={o.stare !== 'refuzata'} />
   const istoric = (
     <section className="mt-20 grid gap-x-14 gap-y-10 border-t pt-8 md:grid-cols-2">
       <div><h2>Istoric</h2><ol className="mt-3">{pasi.map((p) => <li key={p.id} className="border-b py-2.5">{p.mesaj}<span className="block text-sm text-stins">{p.cine ?? 'clientul'}, {formatMoment(p.la)}</span></li>)}</ol></div>
@@ -37,7 +40,7 @@ export default async function Oferta({ params }: { params: Promise<{ id: string 
       <>
         <Editor key={id} catalog={catalog} costuri={poate(u.rol, 'costuri')} limitaBp={poate(u.rol, 'aproba_discount') ? null : u.discountMaxBp}
           oferta={{ id, numar: o.numar, versiune: o.versiune, rev: o.rev, stare: o.stare, titlu: o.titlu, santier: o.santier, note: o.note, valabilaPana: o.valabilaPana, discountBp: o.discountBp, clientId: o.clientId, curs: o.curs, moneda: o.moneda, cotaTvaBp: o.cotaTvaBp, preturiCuTva: o.preturiCuTva, corp: o.corp }} clienti={clienti.map((c) => ({ id: c.id, nume: c.nume }))} />
-        {istoric}
+        {stoc}{istoric}
       </>
     )
   }
@@ -54,7 +57,7 @@ export default async function Oferta({ params }: { params: Promise<{ id: string 
         <p className="cifre text-stins">{o.numar}{o.versiune > 1 && `, versiunea ${o.versiune}`}</p>
         <h1 className="mt-1">{d.titlu}</h1>
         <p className="mt-3 mb-10 text-stins"><Link href={`/clienti/${o.clientId}`} className="legatura text-text">{d.client.nume}</Link>{d.santier && `, ${d.santier}`}</p>
-        <VedereOferta d={d} />{istoric}
+        <VedereOferta d={d} />{stoc}{istoric}
       </div>
       <aside aria-label="Starea ofertei" className="order-first border-t border-linie-tare pt-4 xl:sticky xl:top-24 xl:order-none xl:self-start">
         <p className="text-xl font-medium"><Stare stare={o.stare} alerta={alerta} /></p>

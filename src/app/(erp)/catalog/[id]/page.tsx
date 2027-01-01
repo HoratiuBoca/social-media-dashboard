@@ -1,15 +1,17 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { actVarianta } from '@/actions/catalog'
 import { sauNegasit } from '@/actions/baza'
 import { Alege, Bifa, Camp } from '@/components/campuri'
 import { Formular } from '@/components/Formular'
-import { formatMoment } from '@/lib/data'
+import { formatMoment, formatZi } from '@/lib/data'
 import { poate } from '@/lib/drepturi'
-import { formatBani, mmInCm, scrieSutimi } from '@/lib/numere'
+import { formatBani, formatCant, mmInCm, scrieSutimi } from '@/lib/numere'
 import { cereUtilizator } from '@/lib/sesiune'
 import { fisaProdus, listaProduse } from '@/servicii/catalog'
 import { listaNiveluri } from '@/servicii/clienti'
 import { numeVarianta } from '@/servicii/oferte'
+import { inDrum, stocLiber } from '@/servicii/stoc'
 import { FormProdus } from '../FormProdus'
 
 export const metadata: Metadata = { title: 'Catalog' }
@@ -44,11 +46,20 @@ export default async function Produs({ params }: { params: Promise<{ id: string 
   const { id } = await params
   const editeaza = poate(u.rol, 'catalog')
   const [{ produs: p, variante, istoric }, niveluri, toate] = await Promise.all([sauNegasit(fisaProdus(u, id)), listaNiveluri(), editeaza ? listaProduse() : []])
+  const ids = p.fel === 'material' ? variante.map((v) => v.id) : []
+  const [liber, drum] = ids.length ? await Promise.all([stocLiber(undefined, ids), inDrum(ids)]) : [new Map<string, { mp: number; bucati: number }>(), new Map<string, { mp: number; sosireLa: string | null }[]>()]
   return (
     <>
       {p.imagine && <div role="img" aria-label={`Placă ${p.nume}`} className="-mx-[clamp(1rem,3.4vw,3rem)] -mt-10 mb-10 h-[min(44vh,26rem)] bg-cover bg-center" style={{ backgroundImage: `url(${p.imagine})` }} />}
       <h1>{p.nume}</h1><p className="mt-3 text-stins">{p.categorie}</p>
       <div className="mt-12 grid gap-x-16 gap-y-14 lg:grid-cols-[5fr_3fr]">
+        <div className="grid min-w-0 content-start gap-14">
+        {ids.length > 0 && (
+          <section><h2>În stoc</h2>
+            <ul className="mt-4 border-t">{variante.filter((v) => v.activ).map((v) => (
+              <li key={v.id} className="border-b"><Link href={`/stoc?piatra=${v.id}`} className="flex flex-wrap justify-between gap-x-6 py-3.5 hover:bg-panou"><span>{numeVarianta('', v) || 'Varianta de bază'}</span><span>{liber.get(v.id)?.mp ? `${formatCant(liber.get(v.id)!.mp)} mp liberi` : <span className="text-stins">nimic liber</span>}{(drum.get(v.id) ?? []).map((d, i) => <span key={i} className="text-stins">, {formatCant(d.mp)} mp {d.sosireLa ? `sosesc ${formatZi(d.sosireLa)}` : 'pe drum'}</span>)}</span></Link></li>
+            ))}</ul></section>
+        )}
         <section>
           <h2>Variante și prețuri</h2>
           {editeaza ? (
@@ -69,6 +80,7 @@ export default async function Produs({ params }: { params: Promise<{ id: string 
               <tbody>{variante.filter((v) => v.activ).map((v) => <tr key={v.id}><td>{numeVarianta('', v) || 'Varianta de bază'}</td>{niveluri.map((n) => { const x = v.preturi.find((y) => y.nivelId === n.id); return <td key={n.id} className="dr">{x ? formatBani(x.bani, x.moneda) : 'fără preț'}</td> })}</tr>)}</tbody></table></div>
           )}
         </section>
+        </div>
         {editeaza && (
           <div className="grid content-start gap-14">
             <section><h2 className="mb-5">Date</h2><FormProdus p={p} categorii={[...new Set(toate.map((x) => x.categorie))]} /></section>

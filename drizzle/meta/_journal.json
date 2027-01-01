@@ -8,6 +8,13 @@
       "when": 1798792776176,
       "tag": "0000_inceput",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798802867999,
+      "tag": "0001_stoc",
+      "breakpoints": true
     }
   ]
 }

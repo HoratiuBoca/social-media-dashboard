@@ -15,13 +15,16 @@
     "e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=.env src/db/migreaza.ts",
-    "db:seed": "tsx --env-file-if-exists=.env src/db/seed.ts"
+    "db:seed": "tsx --env-file-if-exists=.env src/db/seed.ts",
+    "db:stoc-demo": "tsx --env-file-if-exists=.env src/db/stoc-demo-ruleaza.ts"
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.9.2",
     "drizzle-orm": "^0.45.4",
+    "jsqr": "^1.4.0",
     "next": "^16.5.3",
     "postgres": "^4.4.0",
+    "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "server-only": "^0.0.1",
@@ -33,6 +36,7 @@
     "@playwright/test": "^1.63.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^22.20.8",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "drizzle-kit": "^0.31.11",

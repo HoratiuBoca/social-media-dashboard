@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { eq } from 'drizzle-orm'
 import sharp from 'sharp'
 import { cereri, cereriNote, clienti, db, imagini, niveluri, oferte, oferteVersiuni, preturi, preturiClient, produse, setari, sql, utilizatori, variante } from './index'
+import { stocDemo } from './stoc-demo'
 import { adaugaZile, azi } from '@/lib/data'
 import { pregatesteImagine } from '@/lib/imagine'
 import { ascundeParola } from '@/lib/parola'
@@ -203,5 +204,6 @@ await cerere(ana, 'Lia Model', 'Glafuri exterioare', 'Telefon', 1500, null, { st
 await db.insert(cereriNote).values({ cerereId: c2, utilizatorId: ana.id, text: 'Trimite schița scării până miercuri. Întreabă și de bandă antiderapantă.', la: inUrma(3) })
 await db.update(oferte).set({ titlu: 'Scară interioară și pervaze' }).where(eq(oferte.id, scara))
 
-console.log(`Gata. Intră cu ${admin.email}, ${ana.email} sau ${dan.email}, ${parolaDemo === PAROLA_STIUTA ? `parola ${PAROLA_STIUTA}` : 'cu parola din PAROLA_DEMO'}.`)
+console.log(await stocDemo(parolaDemo))
+console.log(`Gata. Intră cu ${admin.email}, ${ana.email}, ${dan.email} sau gelu@exemplu.ro, ${parolaDemo === PAROLA_STIUTA ? `parola ${PAROLA_STIUTA}` : 'cu parola din PAROLA_DEMO'}.`)
 await sql.end()

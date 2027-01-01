@@ -1,12 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
+import { intra } from './ajutor'
 
-async function intra(p: Page, cine: 'mara' | 'ana' | 'dan') {
-  await p.goto('/intra')
-  await p.getByLabel('Email').fill(`${cine}@exemplu.ro`)
-  await p.getByLabel('Parolă').fill('parola-de-proba')
-  await p.getByRole('button', { name: 'Intră' }).click()
-  await expect(p).toHaveURL('/')
-}
 const salvat = (p: Page) => expect(p.locator('#total').getByRole('status')).toHaveText('Salvat')
 const total = (p: Page) => p.locator('#total').locator('p', { hasText: /RON$/ }).first()
 
