@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 async function intra(p: Page, cine: 'mara' | 'ana' | 'dan') {
   await p.goto('/intra')
   await p.getByLabel('Email').fill(`${cine}@exemplu.ro`)
-  await p.getByLabel('Parolă').fill('demo-marmorex')
+  await p.getByLabel('Parolă').fill('parola-de-proba')
   await p.getByRole('button', { name: 'Intră' }).click()
   await expect(p).toHaveURL('/')
 }

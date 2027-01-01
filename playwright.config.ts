@@ -8,6 +8,6 @@ export default defineConfig({
   webServer: {
     command: 'node --import tsx e2e/baza.ts && npx tsx src/db/migreaza.ts && npx tsx src/db/seed.ts && npx next start -p 3111',
     url: 'http://localhost:3111/intra', reuseExistingServer: false, timeout: 60_000,
-    env: { DATABASE_URL, FARA_HTTPS: 'da', FARA_DATE_LOCALE: 'da', NODE_ENV: 'production', DATE_DEMO: 'da' },
+    env: { DATABASE_URL, FARA_HTTPS: 'da', FARA_DATE_LOCALE: 'da', NODE_ENV: 'production', DATE_DEMO: 'da', PAROLA_DEMO: 'parola-de-proba' },
   },
 })
